@@ -82,8 +82,8 @@ function renderCharacter() {
 
   const runesUsed = character.beers_today ?? 0;
   const shards = character.rune_shards ?? 0;
-  document.getElementById('beer-count').textContent = `${runesUsed} / 5`;
-  document.getElementById('btn-drink-beer').disabled = (runesUsed >= 5 || shards < 1);
+  document.getElementById('beer-count').textContent = `${runesUsed} / 10`;
+  document.getElementById('btn-drink-beer').disabled = (runesUsed >= 10 || shards < 1);
 
   renderKeg();
   renderTavern();
