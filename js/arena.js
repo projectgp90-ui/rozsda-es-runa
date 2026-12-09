@@ -1,4 +1,8 @@
 let recentCombatLogs = [];
+let combatSpeed = 1;
+let combatStepTimeout = null;
+let combatStage = null;
+let combatStepIndex = 0;
 
 function calcArenaPreview(myPts, enemyPts) {
   const diffWin = Math.max(-4000, Math.min(4000, enemyPts - myPts));
@@ -144,27 +148,362 @@ async function loadArenaAndHall() {
   }
 }
 
+function clearCombatTimers() {
+  clearInterval(combatInterval);
+  clearTimeout(combatStepTimeout);
+  combatInterval = null;
+  combatStepTimeout = null;
+}
+
+function toggleCombatSpeed() {
+  combatSpeed = combatSpeed === 1 ? 2 : 1;
+  const btn = document.getElementById('cm-speed');
+  if (btn) btn.textContent = combatSpeed === 1 ? '⏱️ 1×' : '⚡ 2×';
+}
+
+function inferStageData(data) {
+  const entries = data.log || [];
+  const leftName = data.attacker;
+  const rightName = data.defender;
+
+  if (data.mode === 'bounty') {
+    const heroClass = data.attacker_class || (character ? character.class : 'Harcos');
+    const preLevel = data.leveled_up ? Math.max(1, (data.new_level || character.level) - 1) : (character ? character.level : 1);
+    const hpMult = heroClass === 'Harcos' ? 5.0 : heroClass === 'Assassin' ? 4.0 : 3.3;
+
+    let leftMaxHp = data.attacker_max_hp || (character ? Math.floor(character.constitution * hpMult * (preLevel + 1)) : 100);
+    const firstLeftHit = entries.find(e => e.target === leftName && !e.dodged);
+    if (firstLeftHit) leftMaxHp = Math.max(leftMaxHp, (firstLeftHit.target_hp || 0) + (firstLeftHit.dmg || 0));
+
+    let rightMaxHp = data.defender_max_hp || Math.floor((8 + preLevel * 3.8) * 3.8 * (preLevel + 1));
+    const firstRightHit = entries.find(e => e.target === rightName && !e.dodged);
+    if (firstRightHit) rightMaxHp = Math.max(rightMaxHp, (firstRightHit.target_hp || 0) + (firstRightHit.dmg || 0));
+
+    return {
+      leftName,
+      rightName,
+      leftClass: heroClass,
+      rightClass: 'Szörny',
+      leftMaxHp: Math.max(1, leftMaxHp),
+      rightMaxHp: Math.max(1, rightMaxHp),
+      leftHp: Math.max(1, leftMaxHp),
+      rightHp: Math.max(1, rightMaxHp),
+      leftResPct: 0,
+      rightResPct: 0
+    };
+  }
+
+  let leftMaxHp = data.attacker_max_hp || 0;
+  if (!leftMaxHp) {
+    const firstLeftHit = entries.find(e => e.target === leftName && !e.dodged);
+    leftMaxHp = firstLeftHit ? (firstLeftHit.target_hp || 0) + (firstLeftHit.dmg || 0) : 100;
+  }
+
+  let rightMaxHp = data.defender_max_hp || 0;
+  if (!rightMaxHp) {
+    const firstRightHit = entries.find(e => e.target === rightName && !e.dodged);
+    rightMaxHp = firstRightHit ? (firstRightHit.target_hp || 0) + (firstRightHit.dmg || 0) : 100;
+  }
+
+  return {
+    leftName,
+    rightName,
+    leftClass: data.attacker_class || 'Harcos',
+    rightClass: data.defender_class || 'Harcos',
+    leftMaxHp: Math.max(1, leftMaxHp),
+    rightMaxHp: Math.max(1, rightMaxHp),
+    leftHp: Math.max(1, leftMaxHp),
+    rightHp: Math.max(1, rightMaxHp),
+    leftResPct: data.attacker_res_pct || 0,
+    rightResPct: data.defender_res_pct || 0
+  };
+}
+
+function setupCombatStage(stage) {
+  combatStage = stage;
+  const stageEl = document.getElementById('cm-stage');
+  stageEl.classList.remove('hidden');
+
+  document.getElementById('cm-card-left').classList.remove('is-dead');
+  document.getElementById('cm-card-right').classList.remove('is-dead');
+  document.getElementById('cm-fx-left').innerHTML = '';
+  document.getElementById('cm-fx-right').innerHTML = '';
+  document.getElementById('cm-float-left').innerHTML = '';
+  document.getElementById('cm-float-right').innerHTML = '';
+  document.getElementById('cm-projectile-lane').innerHTML = '';
+
+  document.getElementById('cm-left-icon').textContent = CLASS_ICONS[stage.leftClass] || '⚔️';
+  document.getElementById('cm-left-name').textContent = stage.leftName;
+  document.getElementById('cm-left-class').textContent = stage.leftClass;
+
+  document.getElementById('cm-right-icon').textContent = stage.rightClass === 'Szörny' ? '💀' : (CLASS_ICONS[stage.rightClass] || '⚔️');
+  document.getElementById('cm-right-name').textContent = stage.rightName;
+  document.getElementById('cm-right-class').textContent = stage.rightClass;
+
+  const leftResEl = document.getElementById('cm-left-res');
+  if (stage.leftResPct > 0) {
+    leftResEl.textContent = `🛡️ -${stage.leftResPct}%`;
+    leftResEl.title = `Mellék-stat védelem ${stage.rightClass} ellen`;
+    leftResEl.classList.remove('hidden');
+  } else {
+    leftResEl.classList.add('hidden');
+  }
+
+  const rightResEl = document.getElementById('cm-right-res');
+  if (stage.rightResPct > 0) {
+    rightResEl.textContent = `🛡️ -${stage.rightResPct}%`;
+    rightResEl.title = `Mellék-stat védelem ${stage.leftClass} ellen`;
+    rightResEl.classList.remove('hidden');
+  } else {
+    rightResEl.classList.add('hidden');
+  }
+
+  setCardHp('left', stage.leftMaxHp, stage.leftMaxHp, true);
+  setCardHp('right', stage.rightMaxHp, stage.rightMaxHp, true);
+}
+
+function setCardHp(side, hp, maxHp, instant = false) {
+  const safeHp = Math.max(0, hp);
+  const pct = Math.max(0, Math.min(100, (safeHp / Math.max(1, maxHp)) * 100));
+  const fill = document.getElementById(`cm-${side}-hp-fill`);
+  const trail = document.getElementById(`cm-${side}-hp-trail`);
+  const txt = document.getElementById(`cm-${side}-hp-text`);
+  const card = document.getElementById(`cm-card-${side}`);
+
+  if (instant) {
+    fill.style.transition = 'none';
+    trail.style.transition = 'none';
+    fill.style.width = `${pct}%`;
+    trail.style.width = `${pct}%`;
+    void fill.offsetWidth;
+    fill.style.transition = '';
+    trail.style.transition = '';
+  } else {
+    fill.style.width = `${pct}%`;
+    trail.style.width = `${pct}%`;
+  }
+
+  txt.textContent = `${formatNum(safeHp)} / ${formatNum(maxHp)}`;
+  card.classList.toggle('is-dead', safeHp <= 0);
+}
+
+function spawnTemporaryEl(container, el, lifetimeMs) {
+  container.appendChild(el);
+  setTimeout(() => {
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }, lifetimeMs);
+}
+
+function triggerSlashEffect(fxLayer, actorClass, isCrit) {
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('viewBox', '0 0 120 120');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.classList.add('fx-svg-overlay');
+
+  const addPath = (d, stroke, width, delayClass = '') => {
+    const p = document.createElementNS(svgNS, 'path');
+    p.setAttribute('d', d);
+    p.setAttribute('stroke', stroke);
+    p.setAttribute('stroke-width', String(width));
+    p.classList.add('slash-path');
+    if (delayClass) p.classList.add(delayClass);
+    svg.appendChild(p);
+  };
+
+  if (actorClass === 'Harcos') {
+    const color = isCrit ? '#fde047' : '#e2e8f0';
+    addPath('M 18 100 Q 58 46 104 18', isCrit ? '#f97316' : '#94a3b8', isCrit ? 11 : 8);
+    addPath('M 18 100 Q 58 46 104 18', color, isCrit ? 5 : 3.5);
+  } else if (actorClass === 'Assassin') {
+    const color1 = isCrit ? '#fde047' : '#f87171';
+    const color2 = isCrit ? '#fb923c' : '#e2e8f0';
+    addPath('M 20 22 L 100 98', color1, isCrit ? 6 : 4.5);
+    addPath('M 100 22 L 20 98', color2, isCrit ? 6 : 4.5, 'slash-path-delay');
+  } else {
+    // Vérdíjas szörny karmolás
+    addPath('M 22 24 Q 58 52 94 94', '#ef4444', 4.5);
+    addPath('M 38 16 Q 72 44 106 84', '#f97316', 4.5, 'slash-path-delay');
+    addPath('M 12 38 Q 46 66 80 104', '#dc2626', 4.0, 'slash-path-delay2');
+  }
+
+  spawnTemporaryEl(fxLayer, svg, 460);
+}
+
+function triggerSmokeDodge(fxLayer, floatLayer) {
+  const wrap = document.createElement('div');
+  wrap.className = 'fx-smoke-wrap';
+  const puffs = [
+    { left: '34%', top: '62%', size: 46, delay: 0 },
+    { left: '52%', top: '52%', size: 58, delay: 30 },
+    { left: '68%', top: '64%', size: 44, delay: 55 },
+    { left: '46%', top: '72%', size: 42, delay: 75 },
+    { left: '60%', top: '44%', size: 38, delay: 40 }
+  ];
+  puffs.forEach(p => {
+    const d = document.createElement('div');
+    d.className = 'fx-smoke-puff';
+    d.style.left = p.left;
+    d.style.top = p.top;
+    d.style.width = `${p.size}px`;
+    d.style.height = `${p.size}px`;
+    d.style.animationDelay = `${p.delay}ms`;
+    wrap.appendChild(d);
+  });
+  spawnTemporaryEl(fxLayer, wrap, 660);
+
+  const label = document.createElement('div');
+  label.className = 'fx-float-num fx-float-dodge';
+  label.textContent = '💨 KITÉRÉS!';
+  spawnTemporaryEl(floatLayer, label, 820);
+}
+
+function triggerImpactVisuals(targetSide, actorClass, step) {
+  const fxLayer = document.getElementById(`cm-fx-${targetSide}`);
+  const floatLayer = document.getElementById(`cm-float-${targetSide}`);
+
+  if (step.dodged) {
+    triggerSmokeDodge(fxLayer, floatLayer);
+    return;
+  }
+
+  // Belső felvillanás
+  const flash = document.createElement('div');
+  let flashClass = 'fx-flash-hit';
+  if (step.blocked) flashClass = 'fx-flash-block';
+  else if (step.fireball) flashClass = 'fx-flash-fire';
+  else if (step.crit) flashClass = 'fx-flash-crit';
+  else if (actorClass === 'Mágus') flashClass = 'fx-flash-arcane';
+  flash.className = `fx-flash ${flashClass}`;
+  spawnTemporaryEl(fxLayer, flash, 500);
+
+  // Kaszt támadás vagy mágikus becsapódás
+  if (actorClass === 'Mágus') {
+    const ring = document.createElement('div');
+    ring.className = `fx-ring ${step.fireball ? 'fx-ring-fire' : 'fx-ring-arcane'}`;
+    spawnTemporaryEl(fxLayer, ring, 520);
+  } else {
+    triggerSlashEffect(fxLayer, actorClass, step.crit);
+  }
+
+  // Harcos pajzsblokk ikon
+  if (step.blocked) {
+    const shield = document.createElement('div');
+    shield.className = 'fx-shield-icon';
+    shield.textContent = '🛡️';
+    spawnTemporaryEl(fxLayer, shield, 480);
+  }
+
+  // Felugró sebzésszám
+  const num = document.createElement('div');
+  let numClass = 'fx-float-num';
+  let subLabel = '';
+
+  if (step.crit && actorClass === 'Assassin') {
+    numClass += ' fx-float-crit-assa';
+    subLabel = '💥 KRIT 2,5×';
+  } else if (step.fireball && step.crit) {
+    numClass += ' fx-float-crit';
+    subLabel = '🔥 TŰZGOLYÓ KRIT!';
+  } else if (step.fireball) {
+    numClass += ' fx-float-fire';
+    subLabel = '🔥 TŰZGOLYÓ';
+  } else if (step.crit) {
+    numClass += ' fx-float-crit';
+    subLabel = '💥 KRIT';
+  } else if (step.blocked) {
+    numClass += ' fx-float-block';
+    subLabel = '🛡️ BLOKK';
+  }
+
+  if (step.blocked && subLabel && !subLabel.includes('BLOKK')) {
+    subLabel += ' • 🛡️ BLOKK';
+  }
+
+  num.className = numClass;
+  num.innerHTML = `${subLabel ? `<span class="fx-float-sub">${subLabel}</span>` : ''}-${formatNum(step.dmg)}`;
+  spawnTemporaryEl(floatLayer, num, 920);
+}
+
+function playStepAnimation(step, feed) {
+  if (!combatStage) {
+    appendCombatLine(feed, step);
+    return;
+  }
+
+  const actorIsLeft = (step.actor === combatStage.leftName);
+  const targetSide = actorIsLeft ? 'right' : 'left';
+  const actorClass = actorIsLeft ? combatStage.leftClass : combatStage.rightClass;
+  const targetMaxHp = targetSide === 'left' ? combatStage.leftMaxHp : combatStage.rightMaxHp;
+
+  const applyHit = () => {
+    appendCombatLine(feed, step);
+    triggerImpactVisuals(targetSide, actorClass, step);
+    if (!step.dodged) {
+      if (targetSide === 'left') combatStage.leftHp = step.target_hp;
+      else combatStage.rightHp = step.target_hp;
+      setCardHp(targetSide, step.target_hp, targetMaxHp, false);
+    }
+  };
+
+  // Mágusnál a lövedék előbb átrepül a pályán, utána csapódik be
+  if (actorClass === 'Mágus') {
+    const lane = document.getElementById('cm-projectile-lane');
+    const projDur = combatSpeed === 2 ? 150 : 250;
+    const proj = document.createElement('div');
+    proj.className = `fx-projectile ${step.fireball ? 'fx-proj-fireball' : 'fx-proj-arcane'} ${actorIsLeft ? 'fx-proj-ltr' : 'fx-proj-rtl'}`;
+    proj.style.setProperty('--proj-dur', `${projDur}ms`);
+    spawnTemporaryEl(lane, proj, projDur + 40);
+
+    combatStepTimeout = setTimeout(() => {
+      applyHit();
+    }, projDur);
+  } else {
+    applyHit();
+  }
+}
+
+function runNextCombatStep() {
+  if (!currentCombatData) return;
+  const entries = currentCombatData.log || [];
+  const feed = document.getElementById('cm-feed');
+
+  if (combatStepIndex >= entries.length) {
+    finishCombatDisplay();
+    return;
+  }
+
+  const step = entries[combatStepIndex];
+  combatStepIndex++;
+  playStepAnimation(step, feed);
+
+  const delay = combatSpeed === 2 ? 400 : 760;
+  combatInterval = setTimeout(runNextCombatStep, delay);
+}
+
 function openReplayLog(idx) {
   const l = recentCombatLogs[idx];
   if (!l || !Array.isArray(l.log) || l.log.length === 0) return;
 
-  clearInterval(combatInterval);
+  clearCombatTimers();
   currentCombatData = null;
+  combatStage = null;
 
   const iWon = l.winner_id === character.id;
   const iWasDefender = l.defender_id === character.id;
 
   document.getElementById('cm-title').textContent = `📜 Harci napló: ${l.attacker_name} vs ${l.defender_name}`;
+  document.getElementById('cm-stage').classList.add('hidden');
+  document.getElementById('cm-speed').classList.add('hidden');
+  document.getElementById('cm-skip').classList.add('hidden');
 
   const feed = document.getElementById('cm-feed');
   const resBox = document.getElementById('cm-result');
-  const skipBtn = document.getElementById('cm-skip');
 
   feed.innerHTML = '';
   l.log.forEach(step => appendCombatLine(feed, step));
   feed.scrollTop = 0;
 
-  skipBtn.classList.add('hidden');
   resBox.classList.remove('hidden');
 
   if (iWon) {
@@ -207,8 +546,9 @@ async function handleFight(defenderId) {
 }
 
 function openCombatModal(data) {
+  clearCombatTimers();
   currentCombatData = data;
-  clearInterval(combatInterval);
+  combatStepIndex = 0;
 
   document.getElementById('cm-title').textContent = data.mode === 'bounty'
     ? `💀 Vérdíjas Harc: ${data.attacker} ⚔️ ${data.defender}`
@@ -217,23 +557,18 @@ function openCombatModal(data) {
   const feed = document.getElementById('cm-feed');
   const resBox = document.getElementById('cm-result');
   const skipBtn = document.getElementById('cm-skip');
+  const speedBtn = document.getElementById('cm-speed');
 
   feed.innerHTML = '';
   resBox.classList.add('hidden');
   skipBtn.classList.remove('hidden');
+  speedBtn.classList.remove('hidden');
+  speedBtn.textContent = combatSpeed === 1 ? '⏱️ 1×' : '⚡ 2×';
+
+  setupCombatStage(inferStageData(data));
   document.getElementById('combat-modal').classList.remove('hidden');
 
-  let i = 0;
-  const entries = data.log || [];
-
-  combatInterval = setInterval(() => {
-    if (i >= entries.length) {
-      finishCombatDisplay();
-      return;
-    }
-    appendCombatLine(feed, entries[i]);
-    i++;
-  }, 360);
+  combatInterval = setTimeout(runNextCombatStep, 320);
 }
 
 function appendCombatLine(feed, step) {
@@ -264,16 +599,38 @@ function appendCombatLine(feed, step) {
 
 function skipCombatAnim() {
   if (!currentCombatData) return;
-  clearInterval(combatInterval);
+  clearCombatTimers();
+
   const feed = document.getElementById('cm-feed');
+  const entries = currentCombatData.log || [];
   feed.innerHTML = '';
-  (currentCombatData.log || []).forEach(step => appendCombatLine(feed, step));
+
+  let finalLeftHp = combatStage ? combatStage.leftMaxHp : 0;
+  let finalRightHp = combatStage ? combatStage.rightMaxHp : 0;
+
+  entries.forEach(step => {
+    appendCombatLine(feed, step);
+    if (combatStage && !step.dodged) {
+      if (step.target === combatStage.leftName) finalLeftHp = step.target_hp;
+      else if (step.target === combatStage.rightName) finalRightHp = step.target_hp;
+    }
+  });
+
+  if (combatStage) {
+    combatStage.leftHp = finalLeftHp;
+    combatStage.rightHp = finalRightHp;
+    setCardHp('left', finalLeftHp, combatStage.leftMaxHp, true);
+    setCardHp('right', finalRightHp, combatStage.rightMaxHp, true);
+    document.getElementById('cm-projectile-lane').innerHTML = '';
+  }
+
   finishCombatDisplay();
 }
 
 function finishCombatDisplay() {
-  clearInterval(combatInterval);
+  clearCombatTimers();
   document.getElementById('cm-skip').classList.add('hidden');
+  document.getElementById('cm-speed').classList.add('hidden');
   const resBox = document.getElementById('cm-result');
   resBox.classList.remove('hidden');
 
@@ -306,6 +663,6 @@ function finishCombatDisplay() {
 }
 
 function closeCombatModal() {
-  clearInterval(combatInterval);
+  clearCombatTimers();
   document.getElementById('combat-modal').classList.add('hidden');
 }
