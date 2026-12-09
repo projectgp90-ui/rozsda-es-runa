@@ -942,3 +942,143 @@ tr.me { background: rgba(56, 189, 248, 0.08); }
     font-size: 10px;
   }
 }
+
+/* ============================================================
+   v2.9 MIKRO-ANIMÁCIÓK (HŐS, SZINTLÉPÉS, SZILÁNK, HORDÓ)
+   ============================================================ */
+.stat-val-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.fx-stat-pop {
+  color: var(--gold) !important;
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.8);
+  animation: fxStatPop 0.42s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+@keyframes fxStatPop {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
+
+.fx-stat-plus {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  transform: translateX(-50%);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--gold);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 5;
+  animation: fxMiniFloat 0.7s ease-out forwards;
+}
+
+.fx-shard-plus {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  transform: translateX(-50%);
+  font-size: 13px;
+  font-weight: 800;
+  color: #67e8f9;
+  text-shadow: 0 0 10px rgba(34, 211, 238, 0.95), 0 2px 6px #000;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 10;
+  animation: fxMiniFloat 1.05s ease-out forwards;
+}
+
+@keyframes fxMiniFloat {
+  0%   { opacity: 0; transform: translate(-50%, 4px) scale(0.85); }
+  20%  { opacity: 1; transform: translate(-50%, -4px) scale(1.08); }
+  100% { opacity: 0; transform: translate(-50%, -26px) scale(0.95); }
+}
+
+/* Összekötött Harci értékek sor-felvillanás */
+.fx-calc-hp {
+  border-radius: 6px;
+  animation: fxCalcHp 0.65s ease-out;
+}
+.fx-calc-dmg {
+  border-radius: 6px;
+  animation: fxCalcDmg 0.65s ease-out;
+}
+.fx-calc-crit {
+  border-radius: 6px;
+  animation: fxCalcCrit 0.65s ease-out;
+}
+
+@keyframes fxCalcHp {
+  0%   { background: rgba(134, 239, 172, 0.24); box-shadow: 0 0 12px rgba(134, 239, 172, 0.25); }
+  100% { background: transparent; box-shadow: none; }
+}
+@keyframes fxCalcDmg {
+  0%   { background: rgba(234, 88, 12, 0.26); box-shadow: 0 0 12px rgba(234, 88, 12, 0.25); }
+  100% { background: transparent; box-shadow: none; }
+}
+@keyframes fxCalcCrit {
+  0%   { background: rgba(251, 191, 36, 0.24); box-shadow: 0 0 12px rgba(251, 191, 36, 0.25); }
+  100% { background: transparent; box-shadow: none; }
+}
+
+/* Szintlépés visszajelzés a fejlécen */
+.topbar.fx-levelup-topbar {
+  animation: fxLevelTopbar 2s ease-out;
+}
+
+@keyframes fxLevelTopbar {
+  0%   { border-color: var(--gold); box-shadow: 0 0 22px rgba(251, 191, 36, 0.45); }
+  25%  { border-color: #fde047; box-shadow: 0 0 28px rgba(251, 191, 36, 0.55); }
+  100% { border-color: var(--border); box-shadow: none; }
+}
+
+#hdr-level.fx-levelup-num {
+  display: inline-block;
+  color: var(--gold) !important;
+  text-shadow: 0 0 12px rgba(251, 191, 36, 0.9);
+  animation: fxLevelNum 1.1s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+@keyframes fxLevelNum {
+  0%   { transform: scale(1); }
+  25%  { transform: scale(1.45); }
+  55%  { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+#hdr-xp-bar.fx-levelup-bar {
+  background: linear-gradient(90deg, #f59e0b, #fef08a, #f59e0b) !important;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.85);
+}
+
+/* Rúnaszilánk drop ciánkék izzás */
+.res-pill.fx-shard-glow {
+  position: relative;
+  animation: fxShardGlow 1.5s ease-out;
+}
+
+@keyframes fxShardGlow {
+  0%   { box-shadow: 0 0 0 1px rgba(103, 232, 249, 0.9), 0 0 18px rgba(34, 211, 238, 0.75); }
+  100% { box-shadow: none; }
+}
+
+/* Aktív Kocsmai Hordó (+25%) borostyán lélegzés */
+.keg-box.keg-active-glow {
+  border-color: rgba(245, 158, 11, 0.75);
+  animation: fxKegBreathe 3.2s ease-in-out infinite;
+}
+
+@keyframes fxKegBreathe {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.18), inset 0 0 10px rgba(245, 158, 11, 0.06);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(245, 158, 11, 0.45), inset 0 0 14px rgba(245, 158, 11, 0.14);
+  }
+}
