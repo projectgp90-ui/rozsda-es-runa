@@ -1,0 +1,212 @@
+function renderArenaCooldown() {
+  clearInterval(arenaInterval);
+  const box = document.getElementById('arena-cooldown-box');
+  const timerEl = document.getElementById('arena-cooldown-timer');
+
+  const updateArenaTimer = () => {
+    const btns = document.querySelectorAll('.arena-fight-btn');
+    if (!character || !character.arena_cooldown_until) {
+      box.classList.add('hidden');
+      btns.forEach(b => b.disabled = false);
+      clearInterval(arenaInterval);
+      return;
+    }
+
+    const diffMs = new Date(character.arena_cooldown_until).getTime() - Date.now();
+    if (diffMs <= 0) {
+      box.classList.add('hidden');
+      btns.forEach(b => b.disabled = false);
+      clearInterval(arenaInterval);
+    } else {
+      box.classList.remove('hidden');
+      btns.forEach(b => b.disabled = true);
+      const totalSec = Math.ceil(diffMs / 1000);
+      const min = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const sec = String(totalSec % 60).padStart(2, '0');
+      timerEl.textContent = `${min}:${sec}`;
+    }
+  };
+
+  updateArenaTimer();
+  arenaInterval = setInterval(updateArenaTimer, 500);
+}
+
+async function loadArenaAndHall() {
+  const { data: players, error } = await sb.rpc('get_arena_players');
+  if (error || !players) return;
+
+  document.getElementById('hall-list').innerHTML = players.map((p, idx) => `
+    <tr class="${p.id === character.id ? 'me' : ''}">
+      <td><strong>#${idx + 1}</strong></td>
+      <td>
+        ${escapeHtml(p.name)}
+        ${p.id === character.id ? '<span style="color:var(--rune); font-size:12px;">(Te)</span>' : ''}
+      </td>
+      <td>${CLASS_ICONS[p.class] || ''} ${escapeHtml(p.class)}</td>
+      <td>${p.level}</td>
+      <td style="color:var(--purple); font-weight:700;">${p.arena_points}</td>
+    </tr>
+  `).join('');
+
+  const enemies = players.filter(p => p.id !== character.id);
+  if (enemies.length === 0) {
+    document.getElementById('arena-list').innerHTML = `
+      <tr><td colspan="5" style="text-align:center; color:var(--muted); padding:20px;">
+        Még nincs más játékos a szerveren. Küldd el a linket a többieknek!
+      </td></tr>`;
+  } else {
+    document.getElementById('arena-list').innerHTML = enemies.map(p => {
+      const isLowSteal = (character.level - p.level) >= 10;
+      return `
+        <tr>
+          <td>
+            <strong>${escapeHtml(p.name)}</strong>
+            ${p.is_rich ? '<span class="rich-badge">💰 Zsíros préda</span>' : ''}
+            ${isLowSteal ? '<span class="low-steal-tag">(5% rablás)</span>' : ''}
+          </td>
+          <td>${CLASS_ICONS[p.class] || ''} ${escapeHtml(p.class)}</td>
+          <td>${p.level}</td>
+          <td style="color:var(--purple);">${p.arena_points}</td>
+          <td>
+            <button class="btn-rust arena-fight-btn" style="padding:6px 12px; font-size:13px;" onclick="handleFight('${p.id}')">
+              ⚔️ Kihívás
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  renderArenaCooldown();
+
+  const { data: logs } = await sb
+    .from('combat_logs')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(8);
+
+  const logsEl = document.getElementById('recent-logs');
+  if (!logs || logs.length === 0) {
+    logsEl.textContent = 'Még nem vívtál arénaharcot.';
+  } else {
+    logsEl.innerHTML = logs.map(l => {
+      const iWon = l.winner_id === character.id;
+      const iWasDefender = l.defender_id === character.id;
+      const date = new Date(l.created_at).toLocaleString('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      let goldTxt = '';
+      if (l.gold_won > 0) {
+        goldTxt = iWon ? ` (+${l.gold_won} 🪙)` : (iWasDefender ? ` (-${l.gold_won} 🪙 ellopva)` : '');
+      }
+      return `
+        <div style="padding:6px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; gap:8px;">
+          <span>
+            <strong style="color:${iWon ? '#86efac' : '#fca5a5'}">${iWon ? 'GYŐZELEM' : 'VERESÉG'}</strong> –
+            ${escapeHtml(l.attacker_name)} vs ${escapeHtml(l.defender_name)}<span style="color:var(--gold);">${goldTxt}</span>
+          </span>
+          <span style="color:var(--muted);">${date}</span>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+async function handleFight(defenderId) {
+  document.querySelectorAll('.arena-fight-btn').forEach(b => b.disabled = true);
+  try {
+    const { data, error } = await sb.rpc('fight_arena', { p_defender_id: defenderId });
+    if (error) throw error;
+
+    openCombatModal({ mode: 'arena', ...data });
+
+    const { data: freshChar } = await sb.rpc('sync_character_state');
+    if (freshChar) {
+      character = freshChar;
+      renderCharacter();
+    }
+    loadArenaAndHall();
+  } catch (err) {
+    showToast(translateError(err), 'error');
+    renderArenaCooldown();
+  }
+}
+
+function openCombatModal(data) {
+  currentCombatData = data;
+  clearInterval(combatInterval);
+
+  document.getElementById('cm-title').textContent = data.mode === 'bounty'
+    ? `💀 Vérdíjas Harc: ${data.attacker} ⚔️ ${data.defender}`
+    : `⚔️ Aréna: ${data.attacker} vs ${data.defender}`;
+
+  const feed = document.getElementById('cm-feed');
+  const resBox = document.getElementById('cm-result');
+  const skipBtn = document.getElementById('cm-skip');
+
+  feed.innerHTML = '';
+  resBox.classList.add('hidden');
+  skipBtn.classList.remove('hidden');
+  document.getElementById('combat-modal').classList.remove('hidden');
+
+  let i = 0;
+  const entries = data.log || [];
+
+  combatInterval = setInterval(() => {
+    if (i >= entries.length) {
+      finishCombatDisplay();
+      return;
+    }
+    appendCombatLine(feed, entries[i]);
+    i++;
+  }, 360);
+}
+
+function appendCombatLine(feed, step) {
+  const div = document.createElement('div');
+  div.className = 'log-line' + (step.crit ? ' log-crit' : '');
+  div.innerHTML = `[${step.round}. kör] <strong>${escapeHtml(step.actor)}</strong> ${step.crit ? '💥 KRITIKUS csapást mért' : 'megütötte'} <strong>${escapeHtml(step.target)}</strong> ellenfelét: <strong>-${step.dmg} HP</strong> (Maradt: ${step.target_hp} HP)`;
+  feed.appendChild(div);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function skipCombatAnim() {
+  if (!currentCombatData) return;
+  clearInterval(combatInterval);
+  const feed = document.getElementById('cm-feed');
+  feed.innerHTML = '';
+  (currentCombatData.log || []).forEach(step => appendCombatLine(feed, step));
+  finishCombatDisplay();
+}
+
+function finishCombatDisplay() {
+  clearInterval(combatInterval);
+  document.getElementById('cm-skip').classList.add('hidden');
+  const resBox = document.getElementById('cm-result');
+  resBox.classList.remove('hidden');
+
+  if (currentCombatData.mode === 'bounty') {
+    if (currentCombatData.won) {
+      resBox.className = 'banner-win';
+      let txt = `🏆 VÉRDÍJ TELJESÍTVE! +${currentCombatData.gold_won} Arany, +${currentCombatData.xp_won} XP, +${currentCombatData.shards_won} 💎 Szilánk!`;
+      if (currentCombatData.leveled_up) txt += ` 🎉 SZINTLÉPÉS (Szint ${currentCombatData.new_level})!`;
+      resBox.textContent = txt;
+    } else {
+      resBox.className = 'banner-lose';
+      resBox.textContent = `💀 VERESÉG! A szörny erősebb volt – üres kézzel tértél vissza a Fogadóba.`;
+    }
+  } else {
+    if (currentCombatData.won) {
+      resBox.className = 'banner-win';
+      resBox.textContent = currentCombatData.gold_won > 0
+        ? `🏆 GYŐZELEM! Elloptál ${currentCombatData.gold_won} aranyat (${currentCombatData.steal_pct}%) és +15 Aréna pontot!`
+        : `🏆 GYŐZELEM! Az ellenfél zsebe üres volt (0 arany), de szereztél +15 Aréna pontot!`;
+    } else {
+      resBox.className = 'banner-lose';
+      resBox.textContent = `💀 VERESÉG! (-10 Aréna pont) Fejleszd a statjaidat és vágj vissza!`;
+    }
+  }
+}
+
+function closeCombatModal() {
+  clearInterval(combatInterval);
+  document.getElementById('combat-modal').classList.add('hidden');
+}
