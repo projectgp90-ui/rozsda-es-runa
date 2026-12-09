@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rozsda és Rúna</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0c0d11;
+      --bg-panel: #15171e;
+      --bg-card: #1c1f29;
+      --border: #2c3140;
+      --rust: #d96b38;
+      --rust-dark: #a64920;
+      --rune: #38bdf8;
+      --rune-glow: rgba(56, 189, 248, 0.2);
+      --gold: #f5b942;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1a1824 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    h1, h2, h3, .font-fantasy {
+      font-family: 'Cinzel', serif;
+      letter-spacing: 0.04em;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Gombok és mezők */
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      transition: all 0.15s ease;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-rust {
+      background: linear-gradient(180deg, var(--rust), var(--rust-dark));
+      color: #fff;
+      border: 1px solid #f08a56;
+    }
+    .btn-rust:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); }
+
+    .btn-rune {
+      background: linear-gradient(180deg, #0284c7, #0369a1);
+      color: #fff;
+      border: 1px solid var(--rune);
+      box-shadow: 0 0 12px var(--rune-glow);
+    }
+    .btn-rune:hover:not(:disabled) { filter: brightness(1.15); transform: translateY(-1px); }
+
+    .btn-ghost {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--rust); }
+
+    input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f1117;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus { border-color: var(--rune); }
+
+    /* Elrendezés */
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    /* Értesítés */
+    #toast {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 1000;
+      max-width: 360px;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    #toast.error { border-color: var(--danger); color: #fca5a5; }
+    #toast.success { border-color: var(--success); color: #86efac; }
+
+    /* Bejelentkezés */
+    .auth-box {
+      max-width: 420px;
+      margin: 60px auto;
+      text-align: center;
+    }
+    .logo-title {
+      font-size: 32px;
+      background: linear-gradient(90deg, var(--rust), #f5b942, var(--rune));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+    .form-group {
+      text-align: left;
+      margin-bottom: 14px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    /* Karakterkészítés */
+    .class-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin: 18px 0 22px;
+    }
+    .class-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: left;
+    }
+    .class-card:hover { border-color: var(--muted); }
+    .class-card.selected {
+      border-color: var(--rune);
+      box-shadow: 0 0 18px var(--rune-glow);
+      background: #1a2232;
+    }
+    .class-icon { font-size: 30px; margin-bottom: 6px; }
+
+    /* Fő fejléc */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .hero-summary {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .avatar-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #272235, #181a24);
+      border: 2px solid var(--rust);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+    }
+    .resources {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .res-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* XP csík */
+    .bar-wrap {
+      background: #0d0f14;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      height: 12px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--rust), var(--rune));
+      transition: width 0.3s ease;
+    }
+
+    /* Navigáció */
+    .nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .nav-btn {
+      background: var(--bg-panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 12px 8px;
+      font-size: 14px;
+    }
+    .nav-btn.active {
+      color: #fff;
+      border-color: var(--rust);
+      background: linear-gradient(180deg, #271c19, #18161d);
+      box-shadow: 0 0 12px rgba(217, 107, 56, 0.2);
+    }
+
+    /* Karakter oldal */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 18px;
+    }
+    @media (max-width: 768px) {
+      .two-col { grid-template-columns: 1fr; }
+      .nav { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .stat-row.primary { border-color: rgba(56, 189, 248, 0.45); }
+    .stat-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      margin-right: 12px;
+    }
+    .badge-primary {
+      font-size: 11px;
+      color: var(--rune);
+      background: rgba(56, 189, 248, 0.12);
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+    }
+
+    /* Küldetések */
+    .quest-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .quest-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .quest-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .timer-big {
+      font-family: 'Cinzel', serif;
+      font-size: 40px;
+      color: var(--rune);
+      text-align: center;
+      margin: 16px 0;
+    }
+
+    /* Táblázat (Aréna & Ranglista) */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    tr.me { background: rgba(56, 189, 248, 0.08); }
+
+    /* Harci Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 900;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      border: 1px solid var(--rust);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .combat-feed {
+      overflow-y: auto;
+      max-height: 320px;
+      background: #0d0f14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+    .log-line { padding: 5px 0; border-bottom: 1px solid #1a1d26; }
+    .log-crit { color: var(--gold); font-weight: 700; }
+    .banner-win {
+      text-align: center;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid var(--success);
+      color: #86efac;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .banner-lose {
+      text-align: center;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid var(--danger);
+      color: #fca5a5;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .config-warning {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--danger);
+      color: #fecaca;
+      padding: 14px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <!-- BEÁLLÍTÁS FIGYELMEZTETÉS (eltűnik, ha bemásoltad a kulcsokat) -->
+    <div id="config-warning" class="config-warning hidden">
+      ⚠️ <strong>Hiányoznak a Supabase kulcsok!</strong> Nyisd meg az <code>index.html</code> fájlt GitHubon, és írd be a saját <code>SUPABASE_URL</code> és <code>SUPABASE_KEY</code> adataidat a kód alján jelölt helyre.
+    </div>
+
+    <!-- 1. BEJELENTKEZÉS / REGISZTRÁCIÓ -->
+    <section id="view-auth" class="panel auth-box hidden">
+      <h1 class="logo-title">ROZSDA ÉS RÚNA</h1>
+      <p class="subtitle">Sötét középkori zsoldosvilág • Kocsma • Aréna</p>
+
+      <div class="auth-tabs">
+        <button id="tab-login" class="btn-rust" onclick="setAuthMode('login')">Belépés</button>
+        <button id="tab-register" class="btn-ghost" onclick="setAuthMode('register')">Regisztráció</button>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuth(event)">
+        <div class="form-group">
+          <label>Email cím</label>
+          <input id="auth-email" type="email" required placeholder="nev@pelda.hu" />
+        </div>
+        <div class="form-group">
+          <label>Jelszó (min. 6 karakter)</label>
+          <input id="auth-password" type="password" required minlength="6" placeholder="••••••" />
+        </div>
+        <button id="auth-submit" type="submit" class="btn-rune" style="width:100%; margin-top:6px;">
+          Belépés a világba
+        </button>
+      </form>
+    </section>
+
+    <!-- 2. KARAKTERKÉSZÍTÉS -->
+    <section id="view-create" class="panel hidden" style="max-width:780px; margin: 40px auto;">
+      <h2 style="text-align:center; color: var(--gold);">Hős Létrehozása</h2>
+      <p style="text-align:center; color: var(--muted); margin-top:4px;">Válassz nevet és kasztot – a döntésed végleges!</p>
+
+      <div class="form-group" style="max-width:380px; margin: 20px auto 0;">
+        <label>Karakter neve (3–20 karakter)</label>
+        <input id="create-name" type="text" minlength="3" maxlength="20" placeholder="Pl. Vasöklű Kael" />
+      </div>
+
+      <div class="class-grid">
+        <div class="class-card selected" data-class="Harcos" onclick="selectClass('Harcos')">
+          <div class="class-icon">⚔️</div>
+          <h3>Harcos</h3>
+          <p style="font-size:13px; color:var(--muted); margin:6px 0;">Nehéz páncélzatú zsoldos. Jóval magasabb életerőt kap Kitartásból.</p>
+          <div style="font-size:12px; color:var(--rune);">Fő stat: Erő (15) • Kitartás (14)</div>
+        </div>
+
+        <div class="class-card" data-class="Mágus" onclick="selectClass('Mágus')">
+          <div class="class-icon">🔮</div>
+          <h3>Mágus</h3>
+          <p style="font-size:13px; color:var(--muted); margin:6px 0;">Tiltott rúnák mestere. A legerősebb alap sebzéssel sújt le.</p>
+          <div style="font-size:12px; color:var(--rune);">Fő stat: Intelligencia (16) • Szerencse (12)</div>
+        </div>
+
+        <div class="class-card" data-class="Assassin" onclick="selectClass('Assassin')">
+          <div class="class-icon">🗡️</div>
+          <h3>Assassin</h3>
+          <p style="font-size:13px; color:var(--muted); margin:6px 0;">Árnyékban járó orgyilkos. Brutálisan magas kritikus találati esély.</p>
+          <div style="font-size:12px; color:var(--rune);">Fő stat: Ügyesség (16) • Szerencse (15)</div>
+        </div>
+      </div>
+
+      <div style="text-align:center;">
+        <button id="btn-create-char" class="btn-rust" style="padding:12px 28px; font-size:16px;" onclick="handleCreateCharacter()">
+          Belépés a Rozsda és Rúna világába
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. FŐ JÁTÉKFELÜLET -->
+    <section id="view-game" class="hidden">
+      <!-- Fejléc -->
+      <header class="panel topbar">
+        <div class="hero-summary">
+          <div id="hdr-icon" class="avatar-badge">⚔️</div>
+          <div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <h2 id="hdr-name" style="font-size:20px;">-</h2>
+              <span id="hdr-class" style="font-size:12px; color:var(--rune); border:1px solid var(--border); padding:2px 8px; border-radius:99px;">-</span>
+            </div>
+            <div style="font-size:13px; color:var(--muted);">
+              Szint <strong id="hdr-level" style="color:#fff;">1</strong> • XP: <span id="hdr-xp">0 / 100</span>
+            </div>
+            <div class="bar-wrap" style="width:200px;">
+              <div id="hdr-xp-bar" class="bar-fill" style="width:0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="resources">
+          <div class="res-pill" style="color:var(--gold);">🪙 <span id="hdr-gold">0</span> Arany</div>
+          <div class="res-pill" style="color:var(--rune);">⚡ <span id="hdr-energy">100</span>/100 Kalandvágy</div>
+          <div class="res-pill" style="color:#c084fc;">🏆 <span id="hdr-points">1000</span> Pont</div>
+          <button class="btn-ghost" style="padding:7px 12px; font-size:13px;" onclick="handleLogout()">Kilépés</button>
+        </div>
+      </header>
+
+      <!-- Menü -->
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="hero" onclick="switchTab('hero')">🛡️ Hős</button>
+        <button class="nav-btn" data-tab="tavern" onclick="switchTab('tavern')">🍺 Kocsma</button>
+        <button class="nav-btn" data-tab="arena" onclick="switchTab('arena')">⚔️ Aréna</button>
+        <button class="nav-btn" data-tab="hall" onclick="switchTab('hall')">👑 Dicsőség</button>
+      </nav>
+
+      <!-- TAB 1: HŐS -->
+      <div id="tab-hero" class="two-col">
+        <div class="panel">
+          <h3 style="margin-bottom:14px; color:var(--gold);">Tulajdonságok fejlesztése</h3>
+          <div id="stats-list"></div>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-bottom:14px; color:var(--rune);">Harci értékek</h3>
+          <div class="card" style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+              <span style="color:var(--muted);">Max Életerő (HP):</span>
+              <strong id="calc-hp" style="color:#86efac;">0</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+              <span style="color:var(--muted);">Átlagos alap sebzés:</span>
+              <strong id="calc-dmg" style="color:var(--rust);">0</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span style="color:var(--muted);">Kritikus esély (1.8x):</span>
+              <strong id="calc-crit" style="color:var(--gold);">0%</strong>
+            </div>
+          </div>
+          <p style="font-size:13px; color:var(--muted);">
+            <strong>Tipp:</strong> Mindig a kasztod <em>Fő statját</em>, a <em>Kitartást</em> (HP) és a <em>Szerencsét</em> (kritikus) fejleszd elsősorban!
+          </p>
+        </div>
+      </div>
+
+      <!-- TAB 2: KOCSMA (KÜLDETÉSEK) -->
+      <div id="tab-tavern" class="panel hidden">
+        <h3 style="color:var(--gold);">A Rozsdás Kupa Fogadó</h3>
+        <p style="color:var(--muted); font-size:14px; margin-top:4px;">
+          Vállalj megbízásokat aranyért és tapasztalati pontért. A kalandvágyad minden nap éjfélkor 100-ra töltődik.
+        </p>
+
+        <!-- Aktív küldetés -->
+        <div id="tavern-active" class="card hidden" style="margin-top:18px; text-align:center;">
+          <div style="color:var(--muted); font-size:13px; text-transform:uppercase;">Folyamatban lévő küldetés</div>
+          <h2 id="aq-name" style="margin-top:6px; color:var(--gold);">-</h2>
+          <p style="color:var(--muted); margin-top:4px;">Ellenfél: <strong id="aq-monster" style="color:#fff;">-</strong></p>
+          <div id="aq-timer" class="timer-big">00:00</div>
+          <div style="font-size:14px; color:var(--muted); margin-bottom:16px;">
+            Várható jutalom: <strong style="color:var(--gold);"><span id="aq-gold">0</span> arany</strong> • <strong style="color:var(--rune);"><span id="aq-xp">0</span> XP</strong>
+          </div>
+          <button id="btn-finish-quest" class="btn-rune hidden" style="padding:12px 26px; font-size:15px;" onclick="handleFinishQuest()">
+            🏆 Harc és zsákmány átvétele
+          </button>
+        </div>
+
+        <!-- Választható küldetések -->
+        <div id="tavern-choices" class="quest-grid">
+          <div class="card quest-card">
+            <div>
+              <h3 style="color:#fff; font-size:17px;">Őrjárat az Elátkozott Erdőben</h3>
+              <p style="font-size:13px; color:var(--muted); margin:6px 0;">Ellenfél: <strong>Köd-farkas</strong></p>
+              <div class="quest-meta">
+                <span>⏱️ 1 perc</span>
+                <span>⚡ 10 Kalandvágy</span>
+                <span style="color:var(--gold);">🪙 Kis zsákmány</span>
+              </div>
+            </div>
+            <button class="btn-rust" onclick="handleStartQuest(1)">Indulás (1 perc)</button>
+          </div>
+
+          <div class="card quest-card">
+            <div>
+              <h3 style="color:#fff; font-size:17px;">A Süllyedt Kripta Fosztogatása</h3>
+              <p style="font-size:13px; color:var(--muted); margin:6px 0;">Ellenfél: <strong>Rúnázott Csontvázlovag</strong></p>
+              <div class="quest-meta">
+                <span>⏱️ 3 perc</span>
+                <span>⚡ 20 Kalandvágy</span>
+                <span style="color:var(--gold);">🪙 Közepes zsákmány</span>
+              </div>
+            </div>
+            <button class="btn-rust" onclick="handleStartQuest(2)">Indulás (3 perc)</button>
+          </div>
+
+          <div class="card quest-card">
+            <div>
+              <h3 style="color:#fff; font-size:17px;">Vadászat az Ősi Oltárnál</h3>
+              <p style="font-size:13px; color:var(--muted); margin:6px 0;">Ellenfél: <strong>Árnyék-gólem</strong></p>
+              <div class="quest-meta">
+                <span>⏱️ 5 perc</span>
+                <span>⚡ 30 Kalandvágy</span>
+                <span style="color:var(--gold);">🪙 Nagy zsákmány</span>
+              </div>
+            </div>
+            <button class="btn-rust" onclick="handleStartQuest(3)">Indulás (5 perc)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: ARÉNA -->
+      <div id="tab-arena" class="panel hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h3 style="color:var(--gold);">Véres Aréna (PvP)</h3>
+            <p style="color:var(--muted); font-size:14px;">Hívd ki a többieket aranyért és Aréna pontokért!</p>
+          </div>
+          <button class="btn-ghost" onclick="loadArenaAndHall()">🔄 Frissítés</button>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Hős</th>
+                <th>Kaszt</th>
+                <th>Szint</th>
+                <th>Pont</th>
+                <th>Akció</th>
+              </tr>
+            </thead>
+            <tbody id="arena-list"></tbody>
+          </table>
+        </div>
+
+        <h3 style="margin-top:26px; color:var(--rune); font-size:16px;">Legutóbbi harcaid</h3>
+        <div id="recent-logs" style="margin-top:10px; font-size:13px; color:var(--muted);"></div>
+      </div>
+
+      <!-- TAB 4: DICSŐSÉG CSARNOKA -->
+      <div id="tab-hall" class="panel hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="color:var(--gold);">Dicsőség Csarnoka</h3>
+          <button class="btn-ghost" onclick="loadArenaAndHall()">🔄 Frissítés</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Hős</th>
+                <th>Kaszt</th>
+                <th>Szint</th>
+                <th>Aréna Pont</th>
+              </tr>
+            </thead>
+            <tbody id="hall-list"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- HARCI NAPLÓ MODAL -->
+  <div id="combat-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h2 id="cm-title" style="text-align:center; color:var(--gold);">Aréna Összecsapás</h2>
+      <div id="cm-result" class="hidden" style="margin-top:12px;"></div>
+      <div id="cm-feed" class="combat-feed"></div>
+      <div style="display:flex; justify-content:space-between; gap:10px;">
+        <button id="cm-skip" class="btn-ghost" onclick="skipCombatAnim()">⏩ Azonnal</button>
+        <button class="btn-rust" onclick="closeCombatModal()">Bezárás</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // IDE MÁSOLD BE A KÉT SUPABASE ADATODAT AZ IDÉZŐJELEK KÖZÉ!
+    // =========================================================================
+    const SUPABASE_URL = 'https://tdwkboeyrkhukinezhsi.supabase.co/rest/v1/';
+    const SUPABASE_KEY = 'sb_publishable_zCtZaX_knHV22RAF_ZRz7A_nBCM3bkA';
+    // =========================================================================
+
+    let sb = null;
+    let currentUser = null;
+    let character = null;
+    let authMode = 'login';
+    let selectedClass = 'Harcos';
+    let questInterval = null;
+    let combatInterval = null;
+    let currentCombatData = null;
+
+    const CLASS_ICONS = { 'Harcos': '⚔️', 'Mágus': '🔮', 'Assassin': '🗡️' };
+    const PRIMARY_STAT = { 'Harcos': 'strength', 'Mágus': 'intelligence', 'Assassin': 'dexterity' };
+    const STAT_LABELS = [
+      { key: 'strength', name: 'Erő', desc: 'Harcos fő sebzése' },
+      { key: 'dexterity', name: 'Ügyesség', desc: 'Assassin fő sebzése' },
+      { key: 'intelligence', name: 'Intelligencia', desc: 'Mágus fő sebzése' },
+      { key: 'constitution', name: 'Kitartás', desc: 'Életerő (HP) növelése' },
+      { key: 'luck', name: 'Szerencse', desc: 'Kritikus találati esély' }
+    ];
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[m]));
+    }
+
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = type;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    function translateError(err) {
+      const m = (err?.message || String(err)).toLowerCase();
+      if (m.includes('invalid login')) return 'Hibás email cím vagy jelszó!';
+      if (m.includes('already registered')) return 'Ez az email cím már regisztrálva van!';
+      if (m.includes('duplicate key') && m.includes('name')) return 'Ez a karakternév már foglalt!';
+      if (m.includes('password should be at least')) return 'A jelszó legyen legalább 6 karakter!';
+      return err?.message || 'Ismeretlen hiba történt.';
+    }
+
+    // INDULÁS
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (SUPABASE_URL.includes('IDE_MASOLD') || SUPABASE_KEY.includes('IDE_MASOLD')) {
+        document.getElementById('config-warning').classList.remove('hidden');
+        document.getElementById('view-auth').classList.remove('hidden');
+        return;
+      }
+
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      const { data: { session } } = await sb.auth.getSession();
+
+      if (session?.user) {
+        currentUser = session.user;
+        await loadCharacterOrCreate();
+      } else {
+        showView('auth');
+      }
+    });
+
+    function showView(name) {
+      ['auth', 'create', 'game'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
+      });
+    }
+
+    // AUTH
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById('tab-login').className = mode === 'login' ? 'btn-rust' : 'btn-ghost';
+      document.getElementById('tab-register').className = mode === 'register' ? 'btn-rust' : 'btn-ghost';
+      document.getElementById('auth-submit').textContent = mode === 'login' ? 'Belépés a világba' : 'Fiók létrehozása';
+    }
+
+    async function handleAuth(e) {
+      e.preventDefault();
+      if (!sb) return showToast('Előbb állítsd be a Supabase kulcsokat!', 'error');
+
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const btn = document.getElementById('auth-submit');
+      btn.disabled = true;
+
+      try {
+        const res = authMode === 'login'
+          ? await sb.auth.signInWithPassword({ email, password })
+          : await sb.auth.signUp({ email, password });
+
+        if (res.error) throw res.error;
+        if (!res.data.session) {
+          showToast('Ellenőrizd az email fiókodat, vagy kapcsold ki a Confirm email opciót a Supabase-ben!', 'error');
+          return;
+        }
+        currentUser = res.data.user;
+        showToast(authMode === 'login' ? 'Üdv újra!' : 'Sikeres regisztráció!');
+        await loadCharacterOrCreate();
+      } catch (err) {
+        showToast(translateError(err), 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleLogout() {
+      clearInterval(questInterval);
+      await sb.auth.signOut();
+      currentUser = null;
+      character = null;
+      showView('auth');
+    }
+
+    // KARAKTER BETÖLTÉS / LÉTREHOZÁS
+    async function loadCharacterOrCreate() {
+      const { data, error } = await sb
+        .from('characters')
+        .select('*')
+        .eq('id', currentUser.id)
+        .maybeSingle();
+
+      if (error) return showToast(translateError(error), 'error');
+
+      if (!data) {
+        showView('create');
+      } else {
+        character = data;
+        showView('game');
+        renderCharacter();
+        loadArenaAndHall();
+      }
+    }
+
+    function selectClass(cls) {
+      selectedClass = cls;
+      document.querySelectorAll('.class-card').forEach(el => {
+        el.classList.toggle('selected', el.dataset.class === cls);
+      });
+    }
+
+    async function handleCreateCharacter() {
+      const name = document.getElementById('create-name').value.trim();
+      if (name.length < 3) return showToast('A név legalább 3 karakter legyen!', 'error');
+
+      const btn = document.getElementById('btn-create-char');
+      btn.disabled = true;
+      try {
+        const { data, error } = await sb.rpc('create_character', { p_name: name, p_class: selectedClass });
+        if (error) throw error;
+        character = data;
+        showToast('Hősöd készen áll a harcra!');
+        showView('game');
+        renderCharacter();
+        loadArenaAndHall();
+      } catch (err) {
+        showToast(translateError(err), 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // FŐ FELÜLET RENDERELÉSE
+    function renderCharacter() {
+      if (!character) return;
+
+      const xpNeeded = character.level * 100;
+      const xpPct = Math.min(100, Math.round((character.xp / xpNeeded) * 100));
+
+      // Ha elmúlt éjfél, vizuálisan már 100-at mutatunk (szerver is nullázza küldetésnél)
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const displayEnergy = character.last_energy_reset < todayStr ? 100 : character.energy;
+
+      document.getElementById('hdr-icon').textContent = CLASS_ICONS[character.class] || '⚔️';
+      document.getElementById('hdr-name').textContent = character.name;
+      document.getElementById('hdr-class').textContent = character.class;
+      document.getElementById('hdr-level').textContent = character.level;
+      document.getElementById('hdr-xp').textContent = `${character.xp} / ${xpNeeded}`;
+      document.getElementById('hdr-xp-bar').style.width = `${xpPct}%`;
+      document.getElementById('hdr-gold').textContent = character.gold;
+      document.getElementById('hdr-energy').textContent = displayEnergy;
+      document.getElementById('hdr-points').textContent = character.arena_points;
+
+      // Harci értékek előnézete (megegyezik a szerver képletével)
+      const hp = character.constitution * (character.class === 'Harcos' ? 14 : 10) + (character.level * 25);
+      const dmg = character.class === 'Harcos'
+        ? character.strength * 2
+        : character.class === 'Mágus'
+          ? Math.floor(character.intelligence * 2.4)
+          : Math.floor(character.dexterity * 2.1);
+      const crit = Math.min(50, character.luck + (character.class === 'Assassin' ? 12 : 3));
+
+      document.getElementById('calc-hp').textContent = hp;
+      document.getElementById('calc-dmg').textContent = `${Math.floor(dmg * 0.85)} – ${Math.floor(dmg * 1.15)}`;
+      document.getElementById('calc-crit').textContent = `${crit}%`;
+
+      // Stat lista
+      const pKey = PRIMARY_STAT[character.class];
+      const statsHtml = STAT_LABELS.map(s => {
+        const val = character[s.key];
+        const cost = val * 2;
+        const canAfford = character.gold >= cost;
+        const isPrimary = s.key === pKey;
+        return `
+          <div class="stat-row ${isPrimary ? 'primary' : ''}">
+            <div>
+              <strong>${s.name}</strong>
+              ${isPrimary ? '<span class="badge-primary">Fő stat</span>' : ''}
+              <div style="font-size:12px; color:var(--muted);">${s.desc}</div>
+            </div>
+            <div style="display:flex; align-items:center;">
+              <span class="stat-val">${val}</span>
+              <button class="btn-rust" ${canAfford ? '' : 'disabled'} onclick="handleUpgradeStat('${s.key}')">
+                +1 (${cost} 🪙)
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('stats-list').innerHTML = statsHtml;
+
+      renderTavern();
+    }
+
+    async function handleUpgradeStat(statKey) {
+      try {
+        const { data, error } = await sb.rpc('upgrade_stat', { p_stat: statKey });
+        if (error) throw error;
+        character = data;
+        renderCharacter();
+      } catch (err) {
+        showToast(translateError(err), 'error');
+      }
+    }
+
+    // TAB VÁLTÁS
+    function switchTab(tab) {
+      ['hero', 'tavern', 'arena', 'hall'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      if (tab === 'arena' || tab === 'hall') loadArenaAndHall();
+    }
+
+    // KOCSMA / KÜLDETÉS
+    function renderTavern() {
+      clearInterval(questInterval);
+      const activeBox = document.getElementById('tavern-active');
+      const choicesBox = document.getElementById('tavern-choices');
+      const finishBtn = document.getElementById('btn-finish-quest');
+
+      if (!character.active_quest_ends_at) {
+        activeBox.classList.add('hidden');
+        choicesBox.classList.remove('hidden');
+        return;
+      }
+
+      choicesBox.classList.add('hidden');
+      activeBox.classList.remove('hidden');
+      document.getElementById('aq-name').textContent = character.active_quest_name;
+      document.getElementById('aq-monster').textContent = character.active_quest_monster;
+      document.getElementById('aq-gold').textContent = character.active_quest_gold;
+      document.getElementById('aq-xp').textContent = character.active_quest_xp;
+
+      const updateTimer = () => {
+        const diffMs = new Date(character.active_quest_ends_at).getTime() - Date.now();
+        if (diffMs <= 0) {
+          document.getElementById('aq-timer').textContent = 'KÉSZ!';
+          finishBtn.classList.remove('hidden');
+          clearInterval(questInterval);
+        } else {
+          finishBtn.classList.add('hidden');
+          const totalSec = Math.ceil(diffMs / 1000);
+          const min = String(Math.floor(totalSec / 60)).padStart(2, '0');
+          const sec = String(totalSec % 60).padStart(2, '0');
+          document.getElementById('aq-timer').textContent = `${min}:${sec}`;
+        }
+      };
+
+      updateTimer();
+      questInterval = setInterval(updateTimer, 500);
+    }
+
+    async function handleStartQuest(tier) {
+      try {
+        const { data, error } = await sb.rpc('start_quest', { p_tier: tier });
+        if (error) throw error;
+        character = data;
+        showToast('Küldetés elindítva!');
+        renderCharacter();
+      } catch (err) {
+        showToast(translateError(err), 'error');
+      }
+    }
+
+    async function handleFinishQuest() {
+      const btn = document.getElementById('btn-finish-quest');
+      btn.disabled = true;
+      try {
+        const { data, error } = await sb.rpc('finish_quest');
+        if (error) throw error;
+        character = data.character;
+        let msg = `Legyőzted: ${data.monster}! (+${data.gold} arany, +${data.xp} XP)`;
+        if (data.leveled_up) msg += ` 🎉 SZINTLÉPÉS (Szint ${character.level})!`;
+        showToast(msg, 'success');
+        renderCharacter();
+      } catch (err) {
+        showToast(translateError(err), 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ARÉNA & RANGLISTA
+    async function loadArenaAndHall() {
+      const { data: players, error } = await sb
+        .from('characters')
+        .select('id, name, class, level, arena_points')
+        .order('arena_points', { ascending: false })
+        .order('level', { ascending: false });
+
+      if (error) return;
+
+      // Dicsőség Csarnoka
+      document.getElementById('hall-list').innerHTML = players.map((p, idx) => `
+        <tr class="${p.id === character.id ? 'me' : ''}">
+          <td><strong>#${idx + 1}</strong></td>
+          <td>${escapeHtml(p.name)} ${p.id === character.id ? '<span style="color:var(--rune); font-size:12px;">(Te)</span>' : ''}</td>
+          <td>${CLASS_ICONS[p.class] || ''} ${escapeHtml(p.class)}</td>
+          <td>${p.level}</td>
+          <td style="color:#c084fc; font-weight:700;">${p.arena_points}</td>
+        </tr>
+      `).join('');
+
+      // Aréna ellenfelek (mindenki más)
+      const enemies = players.filter(p => p.id !== character.id);
+      if (enemies.length === 0) {
+        document.getElementById('arena-list').innerHTML = `
+          <tr><td colspan="5" style="text-align:center; color:var(--muted); padding:20px;">
+            Még nincs más játékos a szerveren. Küldd el a linket a többieknek!
+          </td></tr>`;
+      } else {
+        document.getElementById('arena-list').innerHTML = enemies.map(p => `
+          <tr>
+            <td><strong>${escapeHtml(p.name)}</strong></td>
+            <td>${CLASS_ICONS[p.class] || ''} ${escapeHtml(p.class)}</td>
+            <td>${p.level}</td>
+            <td style="color:#c084fc;">${p.arena_points}</td>
+            <td>
+              <button class="btn-rust" style="padding:6px 12px; font-size:13px;" onclick="handleFight('${p.id}')">
+                ⚔️ Kihívás
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Utolsó harcok
+      const { data: logs } = await sb
+        .from('combat_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(8);
+
+      const logsEl = document.getElementById('recent-logs');
+      if (!logs || logs.length === 0) {
+        logsEl.textContent = 'Még nem vívtál arénaharcot.';
+      } else {
+        logsEl.innerHTML = logs.map(l => {
+          const iWon = l.winner_id === character.id;
+          const date = new Date(l.created_at).toLocaleString('hu-HU', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+          return `
+            <div style="padding:6px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; gap:8px;">
+              <span>
+                <strong style="color:${iWon ? '#86efac' : '#fca5a5'}">${iWon ? 'GYŐZELEM' : 'VERESÉG'}</strong> –
+                ${escapeHtml(l.attacker_name)} vs ${escapeHtml(l.defender_name)}
+              </span>
+              <span style="color:var(--muted);">${date}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    async function handleFight(defenderId) {
+      try {
+        const { data, error } = await sb.rpc('fight_arena', { p_defender_id: defenderId });
+        if (error) throw error;
+
+        openCombatModal(data);
+
+        // Frissítjük a saját karaktert és a ranglistát a háttérben
+        const { data: freshChar } = await sb.from('characters').select('*').eq('id', currentUser.id).single();
+        if (freshChar) {
+          character = freshChar;
+          renderCharacter();
+        }
+        loadArenaAndHall();
+      } catch (err) {
+        showToast(translateError(err), 'error');
+      }
+    }
+
+    function openCombatModal(data) {
+      currentCombatData = data;
+      clearInterval(combatInterval);
+
+      document.getElementById('cm-title').textContent = `${data.attacker} ⚔️ ${data.defender}`;
+      const feed = document.getElementById('cm-feed');
+      const resBox = document.getElementById('cm-result');
+      const skipBtn = document.getElementById('cm-skip');
+
+      feed.innerHTML = '';
+      resBox.classList.add('hidden');
+      skipBtn.classList.remove('hidden');
+      document.getElementById('combat-modal').classList.remove('hidden');
+
+      let i = 0;
+      const entries = data.log || [];
+
+      combatInterval = setInterval(() => {
+        if (i >= entries.length) {
+          finishCombatDisplay();
+          return;
+        }
+        appendCombatLine(feed, entries[i]);
+        i++;
+      }, 380);
+    }
+
+    function appendCombatLine(feed, step) {
+      const div = document.createElement('div');
+      div.className = 'log-line' + (step.crit ? ' log-crit' : '');
+      div.innerHTML = `[${step.round}. kör] <strong>${escapeHtml(step.actor)}</strong> ${step.crit ? '💥 KRITIKUS csapást mért' : 'megütötte'} <strong>${escapeHtml(step.target)}</strong> hősét: <strong>-${step.dmg} HP</strong> (Maradt: ${step.target_hp} HP)`;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function skipCombatAnim() {
+      if (!currentCombatData) return;
+      clearInterval(combatInterval);
+      const feed = document.getElementById('cm-feed');
+      feed.innerHTML = '';
+      (currentCombatData.log || []).forEach(step => appendCombatLine(feed, step));
+      finishCombatDisplay();
+    }
+
+    function finishCombatDisplay() {
+      clearInterval(combatInterval);
+      document.getElementById('cm-skip').classList.add('hidden');
+      const resBox = document.getElementById('cm-result');
+      resBox.classList.remove('hidden');
+
+      if (currentCombatData.won) {
+        resBox.className = 'banner-win';
+        resBox.textContent = `🏆 GYŐZELEM! Zsákmány: +${currentCombatData.gold_won} arany és +15 Aréna pont!`;
+      } else {
+        resBox.className = 'banner-lose';
+        resBox.textContent = `💀 VERESÉG! (-10 Aréna pont) Fejleszd a statjaidat és vágj vissza!`;
+      }
+    }
+
+    function closeCombatModal() {
+      clearInterval(combatInterval);
+      document.getElementById('combat-modal').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
