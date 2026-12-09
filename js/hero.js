@@ -158,14 +158,8 @@ function renderCharacter() {
   if (leveledUp) triggerLevelUpFx();
   if (shardsGained > 0) triggerShardDropFx(shardsGained);
 
-  const hpMult = character.class === 'Harcos' ? 5.0 : character.class === 'Assassin' ? 4.0 : 3.3;
-  const hp = Math.floor(character.constitution * hpMult * (character.level + 1));
-
-  const dmgMult = character.class === 'Harcos' ? 0.55 : character.class === 'Assassin' ? 0.60 : 0.80;
+  const combat = calcHeroCombatStats(character);
   const pKey = PRIMARY_STAT[character.class];
-  const dmg = Math.max(1, Math.floor(character[pKey] * dmgMult * (character.level + 1)));
-
-  const critPct = Math.min(50, (character.luck * 10) / (character.level + 8));
   const luckForCap = (character.level + 8) * 5;
   const critMultLabel = character.class === 'Assassin' ? '2,5×' : '2,0×';
 
@@ -175,16 +169,24 @@ function renderCharacter() {
       ? '🔥 20% Tűzgolyó (200% sebzés)'
       : '💨 15% Kitérés (0 sebzés)';
 
-  document.getElementById('calc-hp').textContent = formatNum(hp);
-  document.getElementById('calc-dmg').textContent = `${formatNum(Math.max(1, Math.floor(dmg * 0.85)))} – ${formatNum(Math.max(1, Math.floor(dmg * 1.15)))}`;
-  document.getElementById('calc-crit').textContent = `${critPct.toFixed(1).replace('.', ',')}% (${critMultLabel} • 50%-hoz: ${formatNum(luckForCap)} Sz.)`;
+  document.getElementById('calc-hp').textContent = formatNum(combat.maxHp);
+  document.getElementById('calc-dmg').textContent = `${formatNum(Math.max(1, Math.floor(combat.dmg * 0.85)))} – ${formatNum(Math.max(1, Math.floor(combat.dmg * 1.15)))}`;
+  document.getElementById('calc-crit').textContent = `${combat.critPct.toFixed(1).replace('.', ',')}% (${critMultLabel} • 50%-hoz: ${formatNum(luckForCap)} Sz.)`;
 
   const passiveEl = document.getElementById('calc-passive');
   if (passiveEl) passiveEl.textContent = passiveText;
 
+  const qBonusEl = document.getElementById('calc-quality-bonus');
+  if (qBonusEl) {
+    qBonusEl.textContent = combat.qualityBonusPct > 0
+      ? `✨ +${combat.qualityBonusPct}% HP & Sebzés (Q: ${combat.totalQuality}/500)`
+      : `0% (Q: ${combat.totalQuality}/500 • első szint: 175)`;
+  }
+
   document.getElementById('stats-list').innerHTML = STAT_LABELS.map(s => {
-    const val = character[s.key];
-    const cost = calcStatCost(val);
+    const baseVal = character[s.key];
+    const gBonus = combat.gearBonus[s.key] || 0;
+    const cost = calcStatCost(baseVal);
     const canAfford = character.gold >= cost;
     const isPrimary = s.key === pKey;
     return `
@@ -196,7 +198,8 @@ function renderCharacter() {
         </div>
         <div style="display:flex; align-items:center;">
           <span class="stat-val-wrap">
-            <span class="stat-val" data-stat="${s.key}">${formatNum(val)}</span>
+            <span class="stat-val" data-stat="${s.key}">${formatNum(baseVal)}</span>
+            ${gBonus > 0 ? `<span class="stat-gear-bonus" title="Felszerelés bónusz (nem drágítja a fejlesztést)">+${formatNum(gBonus)}</span>` : ''}
           </span>
           <button class="btn-rust" ${canAfford ? '' : 'disabled'} onclick="handleUpgradeStat('${s.key}')">
             +1 (${formatNum(cost)} 🪙)
@@ -205,6 +208,8 @@ function renderCharacter() {
       </div>
     `;
   }).join('');
+
+  if (typeof renderGearAndInventory === 'function') renderGearAndInventory();
 
   const runesUsed = character.beers_today ?? 0;
   document.getElementById('beer-count').textContent = `${runesUsed} / 10`;
