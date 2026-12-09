@@ -57,7 +57,7 @@ async function loadArenaAndHall() {
       </td>
       <td>${CLASS_ICONS[p.class] || ''} ${escapeHtml(p.class)}</td>
       <td>${p.level}</td>
-      <td style="color:var(--purple); font-weight:700;">${p.arena_points}</td>
+      <td style="color:var(--purple); font-weight:700;">${formatNum(p.arena_points)}</td>
     </tr>
   `).join('');
 
@@ -230,7 +230,7 @@ function finishCombatDisplay() {
   if (currentCombatData.mode === 'bounty') {
     if (currentCombatData.won) {
       resBox.className = 'banner-win';
-      let txt = `🏆 VÉRDÍJ TELJESÍTVE! +${currentCombatData.gold_won} Arany, +${currentCombatData.xp_won} XP`;
+      let txt = `🏆 VÉRDÍJ TELJESÍTVE! +${formatNum(currentCombatData.gold_won)} Arany, +${formatNum(currentCombatData.xp_won)} XP`;
       if (currentCombatData.shards_won > 0) txt += `, +${currentCombatData.shards_won} 💎 Szilánk`;
       txt += '!';
       if (currentCombatData.leveled_up) txt += ` 🎉 SZINTLÉPÉS (Szint ${currentCombatData.new_level})!`;
@@ -240,13 +240,6 @@ function finishCombatDisplay() {
       resBox.textContent = `💀 VERESÉG! A szörny erősebb volt – üres kézzel tértél vissza a Fogadóba.`;
     }
   } else {
-   if (currentCombatData.won) {
-      const ptsWon = currentCombatData.points_won ?? 15;
-      resBox.className = 'banner-win';
-      resBox.textContent = currentCombatData.gold_won > 0
-        ? `🏆 GYŐZELEM! Elloptál ${formatNum(currentCombatData.gold_won)} aranyat (${currentCombatData.steal_pct}%) és +${ptsWon} Aréna pontot!`
-        : `🏆 GYŐZELEM! Az ellenfél zsebe üres volt (0 arany), de szereztél +${ptsWon} Aréna pontot!`;
-    } else {
     if (currentCombatData.won) {
       const ptsWon = currentCombatData.points_won ?? 15;
       resBox.className = 'banner-win';
