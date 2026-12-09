@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2.3" />
+  <link rel="stylesheet" href="style.css?v=2.4" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -73,21 +73,21 @@
         <div class="class-card selected" data-class="Harcos" onclick="selectClass('Harcos')">
           <div class="class-icon">⚔️</div>
           <h3>Harcos</h3>
-          <p style="font-size:13px; color:var(--muted); margin:6px 0;">Nehéz páncélzatú zsoldos. Legmagasabb életerő-szorzó Kitartásból (5.0x).</p>
+          <p style="font-size:13px; color:var(--muted); margin:6px 0;">Nehéz páncélzatú zsoldos. Legmagasabb HP (5.0×) és 25% Pajzsblokk (felezi a sebzést).</p>
           <div style="font-size:12px; color:var(--rune);">Fő stat: Erő (15) • Kitartás (14)</div>
         </div>
 
         <div class="class-card" data-class="Mágus" onclick="selectClass('Mágus')">
           <div class="class-icon">🔮</div>
           <h3>Mágus</h3>
-          <p style="font-size:13px; color:var(--muted); margin:6px 0;">Tiltott rúnák mestere. Brutális alap sebzés (2.65x), alacsonyabb HP (3.8x).</p>
+          <p style="font-size:13px; color:var(--muted); margin:6px 0;">Tiltott rúnák mestere. Nagy alap sebzés, alacsonyabb HP (3.3×) és 20% esély 200%-os Tűzgolyóra.</p>
           <div style="font-size:12px; color:var(--rune);">Fő stat: Intelligencia (16) • Szerencse (12)</div>
         </div>
 
         <div class="class-card" data-class="Assassin" onclick="selectClass('Assassin')">
           <div class="class-icon">🗡️</div>
           <h3>Assassin</h3>
-          <p style="font-size:13px; color:var(--muted); margin:6px 0;">Árnyékban járó orgyilkos. Kiemelkedő kritikus esély (+14% bónusz).</p>
+          <p style="font-size:13px; color:var(--muted); margin:6px 0;">Árnyékban járó orgyilkos. 15% Kitérés, közepes HP (4.0×) és halálos 2.5× kritikus sebzés.</p>
           <div style="font-size:12px; color:var(--rune);">Fő stat: Ügyesség (16) • Szerencse (15)</div>
         </div>
       </div>
@@ -152,13 +152,17 @@
               <span style="color:var(--muted);">Alap sebzés (szórás):</span>
               <strong id="calc-dmg" style="color:var(--rust);">0</strong>
             </div>
-            <div style="display:flex; justify-content:space-between;">
-              <span style="color:var(--muted);">Kritikus esély (1.8x):</span>
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+              <span style="color:var(--muted);">Kritikus esély:</span>
               <strong id="calc-crit" style="color:var(--gold);">0%</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span style="color:var(--muted);">Kaszt passzív:</span>
+              <strong id="calc-passive" style="color:var(--rune);">-</strong>
             </div>
           </div>
           <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
-            <strong>Skálázás:</strong> A szinted szorozza a Kitartásodat, így minden szintlépés komolyan növeli a HP-dat és a küldetések zsákmányát.
+            <strong>Skálázás és védelem:</strong> A szinted szorozza a HP-dat és a sebzésedet is. A mellék-statok védelmet adnak az adott kaszt ellen (Erő → Harcos, Ügyesség → Assassin, Int → Mágus, max. 25%).
           </p>
           <p style="font-size:13px; color:var(--muted);">
             <strong>Aréna tipp:</strong> A nálad tartott arany 10%-át el tudják lopni az Arénában (10+ szinttel magasabbak csak 5%-át) – ne tartogass feleslegesen hatalmas összegeket!
@@ -282,7 +286,7 @@
     </section>
 
     <footer class="footer-version">
-      Rozsda és Rúna • <span id="app-version-label">v2.3</span>
+      Rozsda és Rúna • <span id="app-version-label">v2.4</span>
     </footer>
   </div>
 
@@ -299,9 +303,9 @@
     </div>
   </div>
 
-  <script src="js/core.js?v=2.3"></script>
-  <script src="js/hero.js?v=2.3"></script>
-  <script src="js/tavern.js?v=2.3"></script>
-  <script src="js/arena.js?v=2.3"></script>
+  <script src="js/core.js?v=2.4"></script>
+  <script src="js/hero.js?v=2.4"></script>
+  <script src="js/tavern.js?v=2.4"></script>
+  <script src="js/arena.js?v=2.4"></script>
 </body>
 </html>
