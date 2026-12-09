@@ -39,7 +39,7 @@ async function loadArenaAndHall() {
     <tr class="${p.id === character.id ? 'me' : ''}">
       <td><strong>#${idx + 1}</strong></td>
       <td>
-        ${escapeHtml(p.name)}
+        ${p.is_online ? '<span class="online-dot" title="Online (aktív az elmúlt 10 percben)"></span>' : ''}${escapeHtml(p.name)}
         ${p.id === character.id ? '<span style="color:var(--rune); font-size:12px;">(Te)</span>' : ''}
       </td>
       <td>${CLASS_ICONS[p.class] || ''} ${escapeHtml(p.class)}</td>
