@@ -1,3 +1,8 @@
+let lastHeroCharId = null;
+let lastHeroLevel = null;
+let lastHeroShards = null;
+let levelFxTimer = null;
+
 function selectClass(cls) {
   selectedClass = cls;
   document.querySelectorAll('.class-card').forEach(el => {
@@ -27,8 +32,114 @@ async function handleCreateCharacter() {
   }
 }
 
+function triggerLevelUpFx() {
+  const topbar = document.querySelector('#view-game .topbar');
+  const lvlEl = document.getElementById('hdr-level');
+  const xpBar = document.getElementById('hdr-xp-bar');
+
+  clearTimeout(levelFxTimer);
+
+  if (topbar) {
+    topbar.classList.remove('fx-levelup-topbar');
+    void topbar.offsetWidth;
+    topbar.classList.add('fx-levelup-topbar');
+  }
+  if (lvlEl) {
+    lvlEl.classList.remove('fx-levelup-num');
+    void lvlEl.offsetWidth;
+    lvlEl.classList.add('fx-levelup-num');
+  }
+  if (xpBar) {
+    xpBar.classList.add('fx-levelup-bar');
+  }
+
+  levelFxTimer = setTimeout(() => {
+    if (topbar) topbar.classList.remove('fx-levelup-topbar');
+    if (lvlEl) lvlEl.classList.remove('fx-levelup-num');
+    if (xpBar) xpBar.classList.remove('fx-levelup-bar');
+  }, 2050);
+}
+
+function triggerShardDropFx(gained) {
+  const shardsEl = document.getElementById('hdr-shards');
+  const pill = shardsEl ? shardsEl.closest('.res-pill') : null;
+  if (!pill) return;
+
+  pill.classList.remove('fx-shard-glow');
+  void pill.offsetWidth;
+  pill.classList.add('fx-shard-glow');
+
+  const tag = document.createElement('span');
+  tag.className = 'fx-shard-plus';
+  tag.textContent = `+${gained} 💎`;
+  pill.appendChild(tag);
+
+  setTimeout(() => {
+    if (tag.parentNode) tag.parentNode.removeChild(tag);
+  }, 1100);
+}
+
+function flashCalcRow(valueId, cssClass) {
+  const el = document.getElementById(valueId);
+  const row = el ? el.closest('div') : null;
+  if (!row) return;
+
+  row.classList.remove('fx-calc-hp', 'fx-calc-dmg', 'fx-calc-crit');
+  void row.offsetWidth;
+  row.classList.add(cssClass);
+
+  clearTimeout(row._fxTimer);
+  row._fxTimer = setTimeout(() => {
+    row.classList.remove(cssClass);
+  }, 700);
+}
+
+function triggerStatUpgradeFx(statKey) {
+  const valEl = document.querySelector(`#stats-list .stat-val[data-stat="${statKey}"]`);
+  if (valEl) {
+    valEl.classList.add('fx-stat-pop');
+    const wrap = valEl.parentElement;
+    if (wrap) {
+      const plus = document.createElement('span');
+      plus.className = 'fx-stat-plus';
+      plus.textContent = '+1';
+      wrap.appendChild(plus);
+      setTimeout(() => {
+        if (plus.parentNode) plus.parentNode.removeChild(plus);
+      }, 750);
+    }
+  }
+
+  if (!character) return;
+  const pKey = PRIMARY_STAT[character.class];
+  if (statKey === 'constitution') {
+    flashCalcRow('calc-hp', 'fx-calc-hp');
+  } else if (statKey === pKey) {
+    flashCalcRow('calc-dmg', 'fx-calc-dmg');
+  } else if (statKey === 'luck') {
+    flashCalcRow('calc-crit', 'fx-calc-crit');
+  }
+}
+
 function renderCharacter() {
   if (!character) return;
+
+  const currentShards = character.rune_shards ?? 0;
+  let leveledUp = false;
+  let shardsGained = 0;
+
+  if (lastHeroCharId === character.id) {
+    if (lastHeroLevel !== null && character.level > lastHeroLevel) {
+      leveledUp = true;
+    }
+    if (lastHeroShards !== null && currentShards > lastHeroShards) {
+      shardsGained = currentShards - lastHeroShards;
+    }
+  }
+
+  lastHeroCharId = character.id;
+  lastHeroLevel = character.level;
+  lastHeroShards = currentShards;
 
   const xpNeeded = calcXpNeeded(character.level);
   const xpPct = Math.min(100, Math.round((character.xp / xpNeeded) * 100));
@@ -40,9 +151,12 @@ function renderCharacter() {
   document.getElementById('hdr-xp').textContent = `${formatNum(character.xp)} / ${formatNum(xpNeeded)}`;
   document.getElementById('hdr-xp-bar').style.width = `${xpPct}%`;
   document.getElementById('hdr-gold').textContent = formatNum(character.gold);
-  document.getElementById('hdr-shards').textContent = character.rune_shards ?? 0;
+  document.getElementById('hdr-shards').textContent = currentShards;
   document.getElementById('hdr-energy').textContent = character.energy;
   document.getElementById('hdr-points').textContent = formatNum(character.arena_points);
+
+  if (leveledUp) triggerLevelUpFx();
+  if (shardsGained > 0) triggerShardDropFx(shardsGained);
 
   const hpMult = character.class === 'Harcos' ? 5.0 : character.class === 'Assassin' ? 4.0 : 3.3;
   const hp = Math.floor(character.constitution * hpMult * (character.level + 1));
@@ -81,7 +195,9 @@ function renderCharacter() {
           <div style="font-size:12px; color:var(--muted);">${s.desc}</div>
         </div>
         <div style="display:flex; align-items:center;">
-          <span class="stat-val">${formatNum(val)}</span>
+          <span class="stat-val-wrap">
+            <span class="stat-val" data-stat="${s.key}">${formatNum(val)}</span>
+          </span>
           <button class="btn-rust" ${canAfford ? '' : 'disabled'} onclick="handleUpgradeStat('${s.key}')">
             +1 (${formatNum(cost)} 🪙)
           </button>
@@ -91,11 +207,15 @@ function renderCharacter() {
   }).join('');
 
   const runesUsed = character.beers_today ?? 0;
-  const shards = character.rune_shards ?? 0;
   document.getElementById('beer-count').textContent = `${runesUsed} / 10`;
-  document.getElementById('btn-drink-beer').disabled = (runesUsed >= 10 || shards < 1);
+  document.getElementById('btn-drink-beer').disabled = (runesUsed >= 10 || currentShards < 1);
 
   renderKeg();
+  const kegBox = document.getElementById('keg-box');
+  if (kegBox && typeof isKegPartyActive === 'function') {
+    kegBox.classList.toggle('keg-active-glow', isKegPartyActive());
+  }
+
   renderTavern();
   renderArenaCooldown();
 }
@@ -106,6 +226,7 @@ async function handleUpgradeStat(statKey) {
     if (error) throw error;
     character = data;
     renderCharacter();
+    triggerStatUpgradeFx(statKey);
   } catch (err) {
     showToast(translateError(err), 'error');
   }
