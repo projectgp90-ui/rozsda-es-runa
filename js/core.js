@@ -1,4 +1,4 @@
-const APP_VERSION = '2.4';
+const APP_VERSION = '2.5';
 const SUPABASE_URL = 'https://tdwkboeyrkhukinezhsi.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_zCtZaX_knHV22RAF_ZRz7A_nBCM3bkA';
 
@@ -83,6 +83,13 @@ async function checkDeployAndVersion(force = false) {
         evaluateServerVersion(data);
         if (character && typeof renderKeg === 'function') renderKeg();
       }
+    } catch (_) {}
+  }
+
+  // 3. Online életjel küldése (csak belépve és látható böngészőfülön)
+  if (sb && currentUser && document.visibilityState === 'visible') {
+    try {
+      await sb.rpc('ping_online');
     } catch (_) {}
   }
 }
@@ -198,6 +205,7 @@ async function loadCharacterOrCreate() {
   } else {
     character = data;
     showView('game');
+    try { await sb.rpc('ping_online'); } catch (_) {}
     await refreshServerState();
     renderCharacter();
     loadArenaAndHall();
