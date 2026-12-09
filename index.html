@@ -274,7 +274,6 @@
       margin-left: 6px;
     }
 
-    /* Kocsmai Hordó & Sörpult */
     .tavern-top-grid {
       display: grid;
       grid-template-columns: 1.3fr 0.7fr;
@@ -306,7 +305,6 @@
       gap: 10px;
     }
 
-    /* Küldetések */
     .quest-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -463,16 +461,6 @@
       font-weight: 700;
       margin-bottom: 10px;
     }
-
-    .config-warning {
-      background: rgba(239, 68, 68, 0.15);
-      border: 1px solid var(--danger);
-      color: #fecaca;
-      padding: 14px;
-      border-radius: 10px;
-      margin-bottom: 18px;
-      font-size: 14px;
-    }
   </style>
 </head>
 <body>
@@ -480,10 +468,6 @@
   <div id="toast" class="hidden"></div>
 
   <div class="container">
-    <div id="config-warning" class="config-warning hidden">
-      ⚠️ <strong>Hiányoznak a Supabase kulcsok!</strong> Nyisd meg az <code>index.html</code> fájlt GitHubon, és írd be a saját <code>SUPABASE_URL</code> és <code>SUPABASE_KEY</code> adataidat a kód alján jelölt helyre.
-    </div>
-
     <!-- 1. BEJELENTKEZÉS / REGISZTRÁCIÓ -->
     <section id="view-auth" class="panel auth-box hidden">
       <h1 class="logo-title">ROZSDA ÉS RÚNA</h1>
@@ -746,12 +730,8 @@
   </div>
 
   <script>
-    // =========================================================================
-    // IDE MÁSOLD VISSZA A SAJÁT KÉT SUPABASE SORODAT!
-    // =========================================================================
-    const SUPABASE_URL = 'IDE_MASOLD_A_PROJECT_URL_T';
-    const SUPABASE_KEY = 'IDE_MASOLD_A_PUBLISHABLE_VAGY_ANON_KULCSOT';
-    // =========================================================================
+    const SUPABASE_URL = 'https://tdwkboeyrkhukinezhsi.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_zCtZaX_knHV22RAF_ZRz7A_nBCM3bkA';
 
     let sb = null;
     let currentUser = null;
@@ -808,12 +788,6 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      if (SUPABASE_URL.includes('IDE_MASOLD') || SUPABASE_KEY.includes('IDE_MASOLD')) {
-        document.getElementById('config-warning').classList.remove('hidden');
-        document.getElementById('view-auth').classList.remove('hidden');
-        return;
-      }
-
       sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       const { data: { session } } = await sb.auth.getSession();
 
@@ -840,8 +814,6 @@
 
     async function handleAuth(e) {
       e.preventDefault();
-      if (!sb) return showToast('Előbb állítsd be a Supabase kulcsokat!', 'error');
-
       const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-password').value;
       const btn = document.getElementById('auth-submit');
@@ -947,7 +919,6 @@
       document.getElementById('hdr-energy').textContent = character.energy;
       document.getElementById('hdr-points').textContent = character.arena_points;
 
-      // S&F képletek (megegyeznek a szerveroldallal)
       const hpMult = character.class === 'Harcos' ? 5.0 : character.class === 'Assassin' ? 4.2 : 3.8;
       const hp = Math.floor(character.constitution * hpMult * (character.level + 1));
       const dmg = character.class === 'Harcos'
@@ -984,7 +955,6 @@
         `;
       }).join('');
 
-      // Sörpult állapota
       const beers = character.beers_today ?? 0;
       const shards = character.rune_shards ?? 0;
       document.getElementById('beer-count').textContent = `${beers} / 5`;
@@ -1032,7 +1002,6 @@
       if (tab === 'arena' || tab === 'hall') loadArenaAndHall();
     }
 
-    // KOCSMAI HORDÓ RENDER
     function renderKeg() {
       clearInterval(kegInterval);
       const box = document.getElementById('keg-box');
@@ -1076,7 +1045,6 @@
       }
     }
 
-    // FOGADÓ / 3 DINAMIKUS KÜLDETÉS
     function renderTavern() {
       clearInterval(questInterval);
       const activeBox = document.getElementById('tavern-active');
@@ -1221,7 +1189,6 @@
       }
     }
 
-    // ARÉNA COOLDOWN
     function renderArenaCooldown() {
       clearInterval(arenaInterval);
       const box = document.getElementById('arena-cooldown-box');
