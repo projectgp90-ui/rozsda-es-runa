@@ -247,13 +247,17 @@ function finishCombatDisplay() {
         ? `🏆 GYŐZELEM! Elloptál ${formatNum(currentCombatData.gold_won)} aranyat (${currentCombatData.steal_pct}%) és +${ptsWon} Aréna pontot!`
         : `🏆 GYŐZELEM! Az ellenfél zsebe üres volt (0 arany), de szereztél +${ptsWon} Aréna pontot!`;
     } else {
+    if (currentCombatData.won) {
+      const ptsWon = currentCombatData.points_won ?? 15;
+      resBox.className = 'banner-win';
+      resBox.textContent = currentCombatData.gold_won > 0
+        ? `🏆 GYŐZELEM! Elloptál ${formatNum(currentCombatData.gold_won)} aranyat (${currentCombatData.steal_pct}%) és +${ptsWon} Aréna pontot!`
+        : `🏆 GYŐZELEM! Az ellenfél zsebe üres volt (0 arany), de szereztél +${ptsWon} Aréna pontot!`;
+    } else {
       const ptsLost = currentCombatData.points_lost ?? 10;
       const lossText = ptsLost > 0 ? `-${ptsLost} Aréna pont` : '0 pont vesztés';
       resBox.className = 'banner-lose';
       resBox.textContent = `💀 VERESÉG! (${lossText}) Fejleszd a statjaidat és vágj vissza!`;
-    }
-      resBox.className = 'banner-lose';
-      resBox.textContent = `💀 VERESÉG! (-10 Aréna pont) Fejleszd a statjaidat és vágj vissza!`;
     }
   }
 }
