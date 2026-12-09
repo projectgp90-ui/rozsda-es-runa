@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2.9" />
+  <link rel="stylesheet" href="style.css?v=2.10" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -286,8 +286,44 @@
     </section>
 
     <footer class="footer-version">
-      Rozsda és Rúna • <span id="app-version-label">v2.9</span>
+      Rozsda és Rúna • <span id="app-version-label">v2.10</span>
     </footer>
+  </div>
+
+  <!-- HŐS MEGTEKINTÉSE MODAL (v2.10) -->
+  <div id="inspect-modal" class="modal-backdrop hidden" onclick="if (event.target === this) closeInspectModal()">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="inspect-head">
+        <div id="im-icon" class="avatar-badge">⚔️</div>
+        <div>
+          <h3 id="im-name" style="color:var(--gold); font-size:18px;">-</h3>
+          <div id="im-meta" style="font-size:13px; color:var(--muted); margin-top:2px;">-</div>
+        </div>
+      </div>
+
+      <div id="im-stats" class="inspect-stats-grid"></div>
+
+      <div class="card" style="margin-bottom:14px; font-size:14px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span style="color:var(--muted);">Max Életerő (HP):</span>
+          <strong id="im-hp" style="color:#86efac;">0</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span style="color:var(--muted);">Alap sebzés (szórás):</span>
+          <strong id="im-dmg" style="color:var(--rust);">0</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span style="color:var(--muted);">Kritikus esély:</span>
+          <strong id="im-crit" style="color:var(--gold);">0%</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span style="color:var(--muted);">Kaszt passzív:</span>
+          <strong id="im-passive" style="color:var(--rune);">-</strong>
+        </div>
+      </div>
+
+      <button class="btn-rust" style="width:100%;" onclick="closeInspectModal()">Bezárás</button>
+    </div>
   </div>
 
   <!-- HARCI NAPLÓ MODAL -->
@@ -295,7 +331,7 @@
     <div class="modal-box">
       <h2 id="cm-title" style="text-align:center; color:var(--gold);">Összecsapás</h2>
 
-      <!-- ÉLŐ HARCI KÁRTYÁK (v2.9) -->
+      <!-- ÉLŐ HARCI KÁRTYÁK (v2.10) -->
       <div id="cm-stage" class="combat-stage hidden">
         <div id="cm-card-left" class="combat-card">
           <div class="fx-inner" id="cm-fx-left"></div>
@@ -364,9 +400,9 @@
     </div>
   </div>
 
-  <script src="js/core.js?v=2.9"></script>
-  <script src="js/hero.js?v=2.9"></script>
-  <script src="js/tavern.js?v=2.9"></script>
-  <script src="js/arena.js?v=2.9"></script>
+  <script src="js/core.js?v=2.10"></script>
+  <script src="js/hero.js?v=2.10"></script>
+  <script src="js/tavern.js?v=2.10"></script>
+  <script src="js/arena.js?v=2.10"></script>
 </body>
 </html>
