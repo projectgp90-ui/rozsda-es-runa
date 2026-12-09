@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2.10" />
+  <link rel="stylesheet" href="style.css?v=3.0" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -130,43 +130,67 @@
       <nav class="nav">
         <button class="nav-btn active" data-tab="hero" onclick="switchTab('hero')">🛡️ Hős</button>
         <button class="nav-btn" data-tab="tavern" onclick="switchTab('tavern')">🍺 Fogadó</button>
+        <button class="nav-btn" data-tab="shop" onclick="switchTab('shop')">🛒 Bolt</button>
         <button class="nav-btn" data-tab="arena" onclick="switchTab('arena')">⚔️ Aréna</button>
         <button class="nav-btn" data-tab="hall" onclick="switchTab('hall')">👑 Dicsőség</button>
       </nav>
 
       <!-- TAB 1: HŐS -->
-      <div id="tab-hero" class="two-col">
-        <div class="panel">
-          <h3 style="margin-bottom:14px; color:var(--gold);">Tulajdonságok fejlesztése</h3>
-          <div id="stats-list"></div>
+      <div id="tab-hero">
+        <div class="two-col">
+          <div class="panel">
+            <h3 style="margin-bottom:14px; color:var(--gold);">Tulajdonságok fejlesztése</h3>
+            <div id="stats-list"></div>
+          </div>
+
+          <div class="panel">
+            <h3 style="margin-bottom:14px; color:var(--rune);">Harci értékek</h3>
+            <div class="card" style="margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                <span style="color:var(--muted);">Max Életerő (HP):</span>
+                <strong id="calc-hp" style="color:#86efac;">0</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                <span style="color:var(--muted);">Alap sebzés (szórás):</span>
+                <strong id="calc-dmg" style="color:var(--rust);">0</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                <span style="color:var(--muted);">Kritikus esély:</span>
+                <strong id="calc-crit" style="color:var(--gold);">0%</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                <span style="color:var(--muted);">Quality küszöb bónusz:</span>
+                <strong id="calc-quality-bonus" style="color:#fde047;">0%</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between;">
+                <span style="color:var(--muted);">Kaszt passzív:</span>
+                <strong id="calc-passive" style="color:var(--rune);">-</strong>
+              </div>
+            </div>
+            <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
+              <strong>Skálázás és védelem:</strong> A felszerelés bónuszai beleszámítanak az Arénába és a mellék-stat ellenállásba (max. 25%), de <strong>nem drágítják</strong> a statfejlesztést.
+            </p>
+            <p style="font-size:13px; color:var(--muted);">
+              <strong>Aréna tipp:</strong> A nálad tartott arany 10%-át el tudják lopni az Arénában (10+ szinttel magasabbak csak 5%-át) – vigyázz rá, ha ritka tárgyra gyűjtesz!
+            </p>
+          </div>
         </div>
 
-        <div class="panel">
-          <h3 style="margin-bottom:14px; color:var(--rune);">Harci értékek</h3>
-          <div class="card" style="margin-bottom:12px;">
-            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-              <span style="color:var(--muted);">Max Életerő (HP):</span>
-              <strong id="calc-hp" style="color:#86efac;">0</strong>
-            </div>
-            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-              <span style="color:var(--muted);">Alap sebzés (szórás):</span>
-              <strong id="calc-dmg" style="color:var(--rust);">0</strong>
-            </div>
-            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-              <span style="color:var(--muted);">Kritikus esély:</span>
-              <strong id="calc-crit" style="color:var(--gold);">0%</strong>
-            </div>
-            <div style="display:flex; justify-content:space-between;">
-              <span style="color:var(--muted);">Kaszt passzív:</span>
-              <strong id="calc-passive" style="color:var(--rune);">-</strong>
-            </div>
+        <!-- FELSZERELÉS (5 SLOT) & TÁRHELY (6 SLOT) -->
+        <div class="gear-section-grid">
+          <div class="panel">
+            <h3 style="margin-bottom:12px; color:var(--gold);">⚔️ Felszerelés (5 hely)</h3>
+            <div id="quality-meter" class="quality-meter-box"></div>
+            <div id="equipment-grid" class="equip-grid"></div>
           </div>
-          <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
-            <strong>Skálázás és védelem:</strong> A szinted szorozza a HP-dat és a sebzésedet is. A mellék-statok védelmet adnak az adott kaszt ellen (Erő → Harcos, Ügyesség → Assassin, Int → Mágus, max. 25%).
-          </p>
-          <p style="font-size:13px; color:var(--muted);">
-            <strong>Aréna tipp:</strong> A nálad tartott arany 10%-át el tudják lopni az Arénában (10+ szinttel magasabbak csak 5%-át) – ne tartogass feleslegesen hatalmas összegeket!
-          </p>
+
+          <div class="panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <h3 style="color:var(--rune);">🎒 Tárhely (csere / matekozás)</h3>
+              <span id="inv-count" style="font-size:13px; color:var(--muted); font-weight:700;">0 / 6</span>
+            </div>
+            <div id="inventory-grid" class="inv-grid"></div>
+          </div>
         </div>
       </div>
 
@@ -226,7 +250,24 @@
         <div id="tavern-choices" class="quest-grid"></div>
       </div>
 
-      <!-- TAB 3: ARÉNA -->
+      <!-- TAB 3: BOLT (v3.0) -->
+      <div id="tab-shop" class="panel hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h3 style="color:var(--gold);">🛒 Rozsdás Kovácsműhely és Bolt</h3>
+            <p style="color:var(--muted); font-size:13px;">
+              Napi 3 tárgy magyar éjfélkor • Fegyverek a kasztodra szűrve • <strong>10% esély Ritka tárgyra</strong> (dupla stat, 20–80 Q) • 1 tárgy lefoglalható (🔒).
+            </p>
+          </div>
+          <button id="btn-shop-reroll" class="btn-rune" onclick="handleRefreshShop()">
+            🎲 Új kínálat (1 💎)
+          </button>
+        </div>
+
+        <div id="shop-grid" class="shop-grid"></div>
+      </div>
+
+      <!-- TAB 4: ARÉNA -->
       <div id="tab-arena" class="panel hidden">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
@@ -262,7 +303,7 @@
         <div id="recent-logs" style="margin-top:10px; font-size:13px; color:var(--muted);"></div>
       </div>
 
-      <!-- TAB 4: DICSŐSÉG CSARNOKA -->
+      <!-- TAB 5: DICSŐSÉG CSARNOKA -->
       <div id="tab-hall" class="panel hidden">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <h3 style="color:var(--gold);">Dicsőség Csarnoka</h3>
@@ -286,13 +327,13 @@
     </section>
 
     <footer class="footer-version">
-      Rozsda és Rúna • <span id="app-version-label">v2.10</span>
+      Rozsda és Rúna • <span id="app-version-label">v3.0</span>
     </footer>
   </div>
 
-  <!-- HŐS MEGTEKINTÉSE MODAL (v2.10) -->
+  <!-- HŐS MEGTEKINTÉSE MODAL -->
   <div id="inspect-modal" class="modal-backdrop hidden" onclick="if (event.target === this) closeInspectModal()">
-    <div class="modal-box" style="max-width:460px;">
+    <div class="modal-box" style="max-width:480px;">
       <div class="inspect-head">
         <div id="im-icon" class="avatar-badge">⚔️</div>
         <div>
@@ -316,11 +357,17 @@
           <span style="color:var(--muted);">Kritikus esély:</span>
           <strong id="im-crit" style="color:var(--gold);">0%</strong>
         </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span style="color:var(--muted);">Quality bónusz:</span>
+          <strong id="im-quality" style="color:#fde047;">0%</strong>
+        </div>
         <div style="display:flex; justify-content:space-between;">
           <span style="color:var(--muted);">Kaszt passzív:</span>
           <strong id="im-passive" style="color:var(--rune);">-</strong>
         </div>
       </div>
+
+      <div id="im-gear" class="inspect-gear-grid"></div>
 
       <button class="btn-rust" style="width:100%;" onclick="closeInspectModal()">Bezárás</button>
     </div>
@@ -331,7 +378,7 @@
     <div class="modal-box">
       <h2 id="cm-title" style="text-align:center; color:var(--gold);">Összecsapás</h2>
 
-      <!-- ÉLŐ HARCI KÁRTYÁK (v2.10) -->
+      <!-- ÉLŐ HARCI KÁRTYÁK -->
       <div id="cm-stage" class="combat-stage hidden">
         <div id="cm-card-left" class="combat-card">
           <div class="fx-inner" id="cm-fx-left"></div>
@@ -400,9 +447,10 @@
     </div>
   </div>
 
-  <script src="js/core.js?v=2.10"></script>
-  <script src="js/hero.js?v=2.10"></script>
-  <script src="js/tavern.js?v=2.10"></script>
-  <script src="js/arena.js?v=2.10"></script>
+  <script src="js/core.js?v=3.0"></script>
+  <script src="js/hero.js?v=3.0"></script>
+  <script src="js/shop.js?v=3.0"></script>
+  <script src="js/tavern.js?v=3.0"></script>
+  <script src="js/arena.js?v=3.0"></script>
 </body>
 </html>
