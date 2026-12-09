@@ -37,30 +37,40 @@ function renderCharacter() {
   document.getElementById('hdr-name').textContent = character.name;
   document.getElementById('hdr-class').textContent = character.class;
   document.getElementById('hdr-level').textContent = character.level;
-  document.getElementById('hdr-xp').textContent = `${character.xp} / ${xpNeeded}`;
+  document.getElementById('hdr-xp').textContent = `${formatNum(character.xp)} / ${formatNum(xpNeeded)}`;
   document.getElementById('hdr-xp-bar').style.width = `${xpPct}%`;
-  document.getElementById('hdr-gold').textContent = character.gold;
+  document.getElementById('hdr-gold').textContent = formatNum(character.gold);
   document.getElementById('hdr-shards').textContent = character.rune_shards ?? 0;
   document.getElementById('hdr-energy').textContent = character.energy;
-  document.getElementById('hdr-points').textContent = character.arena_points;
+  document.getElementById('hdr-points').textContent = formatNum(character.arena_points);
 
-  const hpMult = character.class === 'Harcos' ? 5.0 : character.class === 'Assassin' ? 4.2 : 3.8;
+  const hpMult = character.class === 'Harcos' ? 5.0 : character.class === 'Assassin' ? 4.0 : 3.3;
   const hp = Math.floor(character.constitution * hpMult * (character.level + 1));
-  const dmg = character.class === 'Harcos'
-    ? Math.floor(character.strength * 2.0)
-    : character.class === 'Mágus'
-      ? Math.floor(character.intelligence * 2.65)
-      : Math.floor(character.dexterity * 2.25);
-  const crit = Math.min(50, character.luck + (character.class === 'Assassin' ? 14 : 3));
 
-  document.getElementById('calc-hp').textContent = hp;
-  document.getElementById('calc-dmg').textContent = `${Math.max(1, Math.floor(dmg * 0.85))} – ${Math.floor(dmg * 1.15)}`;
-  document.getElementById('calc-crit').textContent = `${crit}%`;
-
+  const dmgMult = character.class === 'Harcos' ? 0.55 : character.class === 'Assassin' ? 0.60 : 0.80;
   const pKey = PRIMARY_STAT[character.class];
+  const dmg = Math.max(1, Math.floor(character[pKey] * dmgMult * (character.level + 1)));
+
+  const critPct = Math.min(50, (character.luck * 10) / (character.level + 8));
+  const luckForCap = (character.level + 8) * 5;
+  const critMultLabel = character.class === 'Assassin' ? '2,5×' : '2,0×';
+
+  const passiveText = character.class === 'Harcos'
+    ? '🛡️ 25% Pajzsblokk (felezi a sebzést)'
+    : character.class === 'Mágus'
+      ? '🔥 20% Tűzgolyó (200% sebzés)'
+      : '💨 15% Kitérés (0 sebzés)';
+
+  document.getElementById('calc-hp').textContent = formatNum(hp);
+  document.getElementById('calc-dmg').textContent = `${formatNum(Math.max(1, Math.floor(dmg * 0.85)))} – ${formatNum(Math.max(1, Math.floor(dmg * 1.15)))}`;
+  document.getElementById('calc-crit').textContent = `${critPct.toFixed(1).replace('.', ',')}% (${critMultLabel} • 50%-hoz: ${formatNum(luckForCap)} Sz.)`;
+
+  const passiveEl = document.getElementById('calc-passive');
+  if (passiveEl) passiveEl.textContent = passiveText;
+
   document.getElementById('stats-list').innerHTML = STAT_LABELS.map(s => {
     const val = character[s.key];
-    const cost = val * 2;
+    const cost = calcStatCost(val);
     const canAfford = character.gold >= cost;
     const isPrimary = s.key === pKey;
     return `
@@ -71,9 +81,9 @@ function renderCharacter() {
           <div style="font-size:12px; color:var(--muted);">${s.desc}</div>
         </div>
         <div style="display:flex; align-items:center;">
-          <span class="stat-val">${val}</span>
+          <span class="stat-val">${formatNum(val)}</span>
           <button class="btn-rust" ${canAfford ? '' : 'disabled'} onclick="handleUpgradeStat('${s.key}')">
-            +1 (${cost} 🪙)
+            +1 (${formatNum(cost)} 🪙)
           </button>
         </div>
       </div>
