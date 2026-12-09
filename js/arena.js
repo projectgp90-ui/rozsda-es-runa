@@ -186,7 +186,9 @@ function finishCombatDisplay() {
   if (currentCombatData.mode === 'bounty') {
     if (currentCombatData.won) {
       resBox.className = 'banner-win';
-      let txt = `🏆 VÉRDÍJ TELJESÍTVE! +${currentCombatData.gold_won} Arany, +${currentCombatData.xp_won} XP, +${currentCombatData.shards_won} 💎 Szilánk!`;
+      let txt = `🏆 VÉRDÍJ TELJESÍTVE! +${currentCombatData.gold_won} Arany, +${currentCombatData.xp_won} XP`;
+      if (currentCombatData.shards_won > 0) txt += `, +${currentCombatData.shards_won} 💎 Szilánk`;
+      txt += '!';
       if (currentCombatData.leveled_up) txt += ` 🎉 SZINTLÉPÉS (Szint ${currentCombatData.new_level})!`;
       resBox.textContent = txt;
     } else {
