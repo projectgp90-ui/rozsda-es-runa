@@ -68,7 +68,7 @@ function renderTavern() {
     activeBox.classList.remove('hidden');
 
     document.getElementById('aq-badge').textContent = character.active_quest_is_bounty
-      ? '💀 VÉRDÍJAS HARC FOLYAMATBAN (+70% jutalom + 1 💎)'
+      ? '💀 VÉRDÍJAS HARC FOLYAMATBAN (+70% jutalom • 10% 💎)'
       : 'Folyamatban lévő küldetés';
     document.getElementById('aq-badge').style.color = character.active_quest_is_bounty ? '#fca5a5' : 'var(--muted)';
     document.getElementById('aq-name').textContent = character.active_quest_name;
