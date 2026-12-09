@@ -1,3 +1,5 @@
+let recentCombatLogs = [];
+
 function calcArenaPreview(myPts, enemyPts) {
   const diffWin = Math.max(-4000, Math.min(4000, enemyPts - myPts));
   const expWin = 1 / (1 + Math.pow(10, diffWin / 400));
@@ -103,16 +105,19 @@ async function loadArenaAndHall() {
     .from('combat_logs')
     .select('*')
     .order('created_at', { ascending: false })
-    .limit(8);
+    .limit(10);
+
+  recentCombatLogs = logs || [];
 
   const logsEl = document.getElementById('recent-logs');
-  if (!logs || logs.length === 0) {
+  if (recentCombatLogs.length === 0) {
     logsEl.textContent = 'Még nem vívtál arénaharcot.';
   } else {
-    logsEl.innerHTML = logs.map(l => {
+    logsEl.innerHTML = recentCombatLogs.map((l, idx) => {
       const iWon = l.winner_id === character.id;
       const iWasDefender = l.defender_id === character.id;
       const date = new Date(l.created_at).toLocaleString('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const hasLog = Array.isArray(l.log) && l.log.length > 0;
       let goldTxt = '';
       if (l.gold_won > 0) {
         goldTxt = iWon ? ` (+${formatNum(l.gold_won)} 🪙)` : (iWasDefender ? ` (-${formatNum(l.gold_won)} 🪙 ellopva)` : '');
@@ -124,16 +129,61 @@ async function loadArenaAndHall() {
         ptsTxt = ` (-${l.points_lost} 🏆)`;
       }
       return `
-        <div style="padding:6px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; gap:8px;">
+        <div style="padding:6px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <span>
             <strong style="color:${iWon ? '#86efac' : '#fca5a5'}">${iWon ? 'GYŐZELEM' : 'VERESÉG'}</strong> –
             ${escapeHtml(l.attacker_name)} vs ${escapeHtml(l.defender_name)}<span style="color:var(--gold);">${goldTxt}</span><span style="color:var(--purple);">${ptsTxt}</span>
           </span>
-          <span style="color:var(--muted);">${date}</span>
+          <span style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+            <span style="color:var(--muted);">${date}</span>
+            ${hasLog ? `<button class="btn-ghost" style="padding:3px 8px; font-size:12px;" onclick="openReplayLog(${idx})">📜 Napló</button>` : ''}
+          </span>
         </div>
       `;
     }).join('');
   }
+}
+
+function openReplayLog(idx) {
+  const l = recentCombatLogs[idx];
+  if (!l || !Array.isArray(l.log) || l.log.length === 0) return;
+
+  clearInterval(combatInterval);
+  currentCombatData = null;
+
+  const iWon = l.winner_id === character.id;
+  const iWasDefender = l.defender_id === character.id;
+
+  document.getElementById('cm-title').textContent = `📜 Harci napló: ${l.attacker_name} vs ${l.defender_name}`;
+
+  const feed = document.getElementById('cm-feed');
+  const resBox = document.getElementById('cm-result');
+  const skipBtn = document.getElementById('cm-skip');
+
+  feed.innerHTML = '';
+  l.log.forEach(step => appendCombatLine(feed, step));
+  feed.scrollTop = 0;
+
+  skipBtn.classList.add('hidden');
+  resBox.classList.remove('hidden');
+
+  if (iWon) {
+    resBox.className = 'banner-win';
+    const roleTxt = iWasDefender ? '🛡️ SIKERES VÉDEKEZÉS!' : '🏆 GYŐZELEM (Támadás)!';
+    const parts = [];
+    if (!iWasDefender && l.gold_won > 0) parts.push(`+${formatNum(l.gold_won)} arany`);
+    if (l.points_won > 0) parts.push(`+${l.points_won} 🏆 pont`);
+    resBox.textContent = parts.length > 0 ? `${roleTxt} (${parts.join(' • ')})` : roleTxt;
+  } else {
+    resBox.className = 'banner-lose';
+    const roleTxt = iWasDefender ? '💀 VERESÉG (Védekezés)!' : '💀 VERESÉG (Támadás)!';
+    const parts = [];
+    if (iWasDefender && l.gold_won > 0) parts.push(`-${formatNum(l.gold_won)} arany ellopva`);
+    if (l.points_lost > 0) parts.push(`-${l.points_lost} 🏆 pont`);
+    resBox.textContent = parts.length > 0 ? `${roleTxt} (${parts.join(' • ')})` : roleTxt;
+  }
+
+  document.getElementById('combat-modal').classList.remove('hidden');
 }
 
 async function handleFight(defenderId) {
