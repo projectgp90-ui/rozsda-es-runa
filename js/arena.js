@@ -162,8 +162,26 @@ function openCombatModal(data) {
 
 function appendCombatLine(feed, step) {
   const div = document.createElement('div');
-  div.className = 'log-line' + (step.crit ? ' log-crit' : '');
-  div.innerHTML = `[${step.round}. kör] <strong>${escapeHtml(step.actor)}</strong> ${step.crit ? '💥 KRITIKUS csapást mért' : 'megütötte'} <strong>${escapeHtml(step.target)}</strong> ellenfelét: <strong>-${step.dmg} HP</strong> (Maradt: ${step.target_hp} HP)`;
+  div.className = 'log-line' + ((step.crit || step.fireball) ? ' log-crit' : '');
+
+  if (step.dodged) {
+    div.innerHTML = `[${step.round}. kör] <strong>${escapeHtml(step.target)}</strong> <span style="color:var(--rune); font-weight:700;">💨 KITÉRT</span> <strong>${escapeHtml(step.actor)}</strong> támadása elől! (Maradt: ${formatNum(step.target_hp)} HP)`;
+  } else {
+    let action = 'megütötte';
+    if (step.fireball && step.crit) {
+      action = '🔥 TŰZGOLYÓ + 💥 KRITIKUS csapást mért';
+    } else if (step.fireball) {
+      action = '🔥 TŰZGOLYÓT lőtt';
+    } else if (step.crit) {
+      action = '💥 KRITIKUS csapást mért';
+    }
+
+    const blockTag = step.blocked ? ' <span style="color:#93c5fd;">🛡️ PAJZSBLOKK</span>' : '';
+    const resTag = step.res_pct > 0 ? ` <span style="color:var(--muted); font-size:12px;">(-${step.res_pct}% ell.)</span>` : '';
+
+    div.innerHTML = `[${step.round}. kör] <strong>${escapeHtml(step.actor)}</strong> ${action} <strong>${escapeHtml(step.target)}</strong> ellenfelére:${blockTag} <strong>-${formatNum(step.dmg)} HP</strong>${resTag} (Maradt: ${formatNum(step.target_hp)} HP)`;
+  }
+
   feed.appendChild(div);
   feed.scrollTop = feed.scrollHeight;
 }
