@@ -73,8 +73,8 @@ function renderTavern() {
     document.getElementById('aq-badge').style.color = character.active_quest_is_bounty ? '#fca5a5' : 'var(--muted)';
     document.getElementById('aq-name').textContent = character.active_quest_name;
     document.getElementById('aq-monster').textContent = character.active_quest_monster;
-    document.getElementById('aq-gold').textContent = partyOn ? Math.floor(character.active_quest_gold * 1.25) : character.active_quest_gold;
-    document.getElementById('aq-xp').textContent = partyOn ? Math.floor(character.active_quest_xp * 1.25) : character.active_quest_xp;
+    document.getElementById('aq-gold').textContent = formatNum(partyOn ? Math.floor(character.active_quest_gold * 1.25) : character.active_quest_gold);
+    document.getElementById('aq-xp').textContent = formatNum(partyOn ? Math.floor(character.active_quest_xp * 1.25) : character.active_quest_xp);
     document.getElementById('aq-keg-note').classList.toggle('hidden', !partyOn);
 
     const updateTimer = () => {
@@ -133,8 +133,8 @@ function renderTavern() {
             <span>⚡ ${q.energy_cost} KV</span>
           </div>
           <div class="quest-rewards" style="margin-top:10px;">
-            <span style="color:var(--gold); font-weight:700;">🪙 ${displayGold} Arany</span>
-            <span style="color:var(--rune); font-weight:700;">✨ ${displayXp} XP</span>
+            <span style="color:var(--gold); font-weight:700;">🪙 ${formatNum(displayGold)} Arany</span>
+            <span style="color:var(--rune); font-weight:700;">✨ ${formatNum(displayXp)} XP</span>
           </div>
           ${q.is_bounty ? '<div style="font-size:11px; color:#fca5a5; margin-top:6px;">⚠️ Valódi harc! Vereség esetén 0 jutalom.</div>' : ''}
         </div>
