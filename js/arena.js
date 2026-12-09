@@ -1,3 +1,16 @@
+function calcArenaPreview(myPts, enemyPts) {
+  const diffWin = Math.max(-4000, Math.min(4000, enemyPts - myPts));
+  const expWin = 1 / (1 + Math.pow(10, diffWin / 400));
+  const winGain = Math.max(1, Math.round(30 * (1 - expWin)));
+
+  const diffLose = Math.max(-4000, Math.min(4000, myPts - enemyPts));
+  const expDefWin = 1 / (1 + Math.pow(10, diffLose / 400));
+  const defGain = Math.max(1, Math.round(30 * (1 - expDefWin)));
+  const loseLoss = Math.floor(defGain * 0.70);
+
+  return { winGain, loseLoss };
+}
+
 function renderArenaCooldown() {
   clearInterval(arenaInterval);
   const box = document.getElementById('arena-cooldown-box');
@@ -57,6 +70,8 @@ async function loadArenaAndHall() {
   } else {
     document.getElementById('arena-list').innerHTML = enemies.map(p => {
       const isLowSteal = (character.level - p.level) >= 10;
+      const prev = calcArenaPreview(character.arena_points, p.arena_points);
+      const lossLabel = prev.loseLoss > 0 ? `-${prev.loseLoss}` : '0';
       return `
         <tr>
           <td>
@@ -66,7 +81,12 @@ async function loadArenaAndHall() {
           </td>
           <td>${CLASS_ICONS[p.class] || ''} ${escapeHtml(p.class)}</td>
           <td>${p.level}</td>
-          <td style="color:var(--purple);">${p.arena_points}</td>
+          <td style="color:var(--purple);">
+            <strong>${formatNum(p.arena_points)}</strong>
+            <div style="font-size:11px; margin-top:2px;">
+              <span style="color:#86efac;">+${prev.winGain}</span> / <span style="color:#fca5a5;">${lossLabel}</span>
+            </div>
+          </td>
           <td>
             <button class="btn-rust arena-fight-btn" style="padding:6px 12px; font-size:13px;" onclick="handleFight('${p.id}')">
               ⚔️ Kihívás
@@ -95,13 +115,19 @@ async function loadArenaAndHall() {
       const date = new Date(l.created_at).toLocaleString('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
       let goldTxt = '';
       if (l.gold_won > 0) {
-        goldTxt = iWon ? ` (+${l.gold_won} 🪙)` : (iWasDefender ? ` (-${l.gold_won} 🪙 ellopva)` : '');
+        goldTxt = iWon ? ` (+${formatNum(l.gold_won)} 🪙)` : (iWasDefender ? ` (-${formatNum(l.gold_won)} 🪙 ellopva)` : '');
+      }
+      let ptsTxt = '';
+      if (iWon && l.points_won > 0) {
+        ptsTxt = ` (+${l.points_won} 🏆)`;
+      } else if (!iWon && l.points_lost > 0) {
+        ptsTxt = ` (-${l.points_lost} 🏆)`;
       }
       return `
         <div style="padding:6px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; gap:8px;">
           <span>
             <strong style="color:${iWon ? '#86efac' : '#fca5a5'}">${iWon ? 'GYŐZELEM' : 'VERESÉG'}</strong> –
-            ${escapeHtml(l.attacker_name)} vs ${escapeHtml(l.defender_name)}<span style="color:var(--gold);">${goldTxt}</span>
+            ${escapeHtml(l.attacker_name)} vs ${escapeHtml(l.defender_name)}<span style="color:var(--gold);">${goldTxt}</span><span style="color:var(--purple);">${ptsTxt}</span>
           </span>
           <span style="color:var(--muted);">${date}</span>
         </div>
@@ -214,12 +240,18 @@ function finishCombatDisplay() {
       resBox.textContent = `💀 VERESÉG! A szörny erősebb volt – üres kézzel tértél vissza a Fogadóba.`;
     }
   } else {
-    if (currentCombatData.won) {
+   if (currentCombatData.won) {
+      const ptsWon = currentCombatData.points_won ?? 15;
       resBox.className = 'banner-win';
       resBox.textContent = currentCombatData.gold_won > 0
-        ? `🏆 GYŐZELEM! Elloptál ${currentCombatData.gold_won} aranyat (${currentCombatData.steal_pct}%) és +15 Aréna pontot!`
-        : `🏆 GYŐZELEM! Az ellenfél zsebe üres volt (0 arany), de szereztél +15 Aréna pontot!`;
+        ? `🏆 GYŐZELEM! Elloptál ${formatNum(currentCombatData.gold_won)} aranyat (${currentCombatData.steal_pct}%) és +${ptsWon} Aréna pontot!`
+        : `🏆 GYŐZELEM! Az ellenfél zsebe üres volt (0 arany), de szereztél +${ptsWon} Aréna pontot!`;
     } else {
+      const ptsLost = currentCombatData.points_lost ?? 10;
+      const lossText = ptsLost > 0 ? `-${ptsLost} Aréna pont` : '0 pont vesztés';
+      resBox.className = 'banner-lose';
+      resBox.textContent = `💀 VERESÉG! (${lossText}) Fejleszd a statjaidat és vágj vissza!`;
+    }
       resBox.className = 'banner-lose';
       resBox.textContent = `💀 VERESÉG! (-10 Aréna pont) Fejleszd a statjaidat és vágj vissza!`;
     }
