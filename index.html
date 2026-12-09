@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2.7" />
+  <link rel="stylesheet" href="style.css?v=2.8" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -286,7 +286,7 @@
     </section>
 
     <footer class="footer-version">
-      Rozsda és Rúna • <span id="app-version-label">v2.7</span>
+      Rozsda és Rúna • <span id="app-version-label">v2.8</span>
     </footer>
   </div>
 
@@ -294,18 +294,79 @@
   <div id="combat-modal" class="modal-backdrop hidden">
     <div class="modal-box">
       <h2 id="cm-title" style="text-align:center; color:var(--gold);">Összecsapás</h2>
+
+      <!-- ÉLŐ HARCI KÁRTYÁK (v2.8) -->
+      <div id="cm-stage" class="combat-stage hidden">
+        <div id="cm-card-left" class="combat-card">
+          <div class="fx-inner" id="cm-fx-left"></div>
+          <div class="fx-float-layer" id="cm-float-left"></div>
+          <div class="cc-head">
+            <div id="cm-left-icon" class="cc-emblem">⚔️</div>
+            <div class="cc-info">
+              <div id="cm-left-name" class="cc-name">-</div>
+              <div class="cc-meta">
+                <span id="cm-left-class" class="cc-class">-</span>
+                <span id="cm-left-res" class="cc-res-badge hidden"></span>
+              </div>
+            </div>
+          </div>
+          <div class="cc-hp-section">
+            <div class="cc-hp-text">
+              <span>HP</span>
+              <strong id="cm-left-hp-text">0 / 0</strong>
+            </div>
+            <div class="hp-bar-wrap">
+              <div id="cm-left-hp-trail" class="hp-bar-trail" style="width:100%;"></div>
+              <div id="cm-left-hp-fill" class="hp-bar-fill" style="width:100%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="combat-vs">VS</div>
+
+        <div id="cm-card-right" class="combat-card">
+          <div class="fx-inner" id="cm-fx-right"></div>
+          <div class="fx-float-layer" id="cm-float-right"></div>
+          <div class="cc-head">
+            <div id="cm-right-icon" class="cc-emblem">💀</div>
+            <div class="cc-info">
+              <div id="cm-right-name" class="cc-name">-</div>
+              <div class="cc-meta">
+                <span id="cm-right-class" class="cc-class">-</span>
+                <span id="cm-right-res" class="cc-res-badge hidden"></span>
+              </div>
+            </div>
+          </div>
+          <div class="cc-hp-section">
+            <div class="cc-hp-text">
+              <span>HP</span>
+              <strong id="cm-right-hp-text">0 / 0</strong>
+            </div>
+            <div class="hp-bar-wrap">
+              <div id="cm-right-hp-trail" class="hp-bar-trail" style="width:100%;"></div>
+              <div id="cm-right-hp-fill" class="hp-bar-fill" style="width:100%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="cm-projectile-lane" class="projectile-lane"></div>
+      </div>
+
       <div id="cm-result" class="hidden" style="margin-top:12px;"></div>
       <div id="cm-feed" class="combat-feed"></div>
-      <div style="display:flex; justify-content:space-between; gap:10px;">
-        <button id="cm-skip" class="btn-ghost" onclick="skipCombatAnim()">⏩ Azonnal</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px;">
+          <button id="cm-speed" class="btn-ghost" onclick="toggleCombatSpeed()">⏱️ 1×</button>
+          <button id="cm-skip" class="btn-ghost" onclick="skipCombatAnim()">⏩ Azonnal</button>
+        </div>
         <button class="btn-rust" onclick="closeCombatModal()">Bezárás</button>
       </div>
     </div>
   </div>
 
-  <script src="js/core.js?v=2.7"></script>
-  <script src="js/hero.js?v=2.7"></script>
-  <script src="js/tavern.js?v=2.7"></script>
-  <script src="js/arena.js?v=2.7"></script>
+  <script src="js/core.js?v=2.8"></script>
+  <script src="js/hero.js?v=2.8"></script>
+  <script src="js/tavern.js?v=2.8"></script>
+  <script src="js/arena.js?v=2.8"></script>
 </body>
 </html>
