@@ -55,10 +55,10 @@ async function loadArenaAndHall() {
   if (error || !players) return;
 
   document.getElementById('hall-list').innerHTML = players.map((p, idx) => `
-    <tr class="${p.id === character.id ? 'me' : ''}">
+    <tr class="clickable-row ${p.id === character.id ? 'me' : ''}" onclick="inspectPlayer('${p.id}')" title="Kattints a statok megtekintéséhez">
       <td><strong>#${idx + 1}</strong></td>
       <td>
-        ${p.is_online ? '<span class="online-dot" title="Online (aktív az elmúlt 10 percben)"></span>' : ''}${escapeHtml(p.name)}
+        ${p.is_online ? '<span class="online-dot" title="Online (aktív az elmúlt 10 percben)"></span>' : ''}<strong>${escapeHtml(p.name)}</strong>
         ${p.id === character.id ? '<span style="color:var(--rune); font-size:12px;">(Te)</span>' : ''}
       </td>
       <td>${CLASS_ICONS[p.class] || ''} ${escapeHtml(p.class)}</td>
@@ -665,4 +665,57 @@ function finishCombatDisplay() {
 function closeCombatModal() {
   clearCombatTimers();
   document.getElementById('combat-modal').classList.add('hidden');
+}
+
+async function inspectPlayer(playerId) {
+  try {
+    const { data: p, error } = await sb.rpc('get_player_profile', { p_player_id: playerId });
+    if (error) throw error;
+
+    const hpMult = p.class === 'Harcos' ? 5.0 : p.class === 'Assassin' ? 4.0 : 3.3;
+    const hp = Math.floor(p.constitution * hpMult * (p.level + 1));
+
+    const dmgMult = p.class === 'Harcos' ? 0.55 : p.class === 'Assassin' ? 0.60 : 0.80;
+    const pKey = PRIMARY_STAT[p.class];
+    const dmg = Math.max(1, Math.floor(p[pKey] * dmgMult * (p.level + 1)));
+
+    const critPct = Math.min(50, (p.luck * 10) / (p.level + 8));
+    const critMultLabel = p.class === 'Assassin' ? '2,5×' : '2,0×';
+    const passiveText = p.class === 'Harcos'
+      ? '🛡️ 25% Pajzsblokk'
+      : p.class === 'Mágus'
+        ? '🔥 20% Tűzgolyó (200%)'
+        : '💨 15% Kitérés';
+
+    document.getElementById('im-icon').textContent = CLASS_ICONS[p.class] || '⚔️';
+    document.getElementById('im-name').innerHTML =
+      `${p.is_online ? '<span class="online-dot" title="Online"></span>' : ''}${escapeHtml(p.name)}`;
+    document.getElementById('im-meta').textContent =
+      `${p.class} • Szint ${p.level} • 🏆 ${formatNum(p.arena_points)} pont`;
+
+    document.getElementById('im-stats').innerHTML = STAT_LABELS.map(s => {
+      const isPrimary = s.key === pKey;
+      return `
+        <div class="inspect-stat-box ${isPrimary ? 'primary' : ''}">
+          <span style="color:${isPrimary ? 'var(--gold)' : 'var(--muted)'};">
+            ${s.name}${isPrimary ? ' ★' : ''}
+          </span>
+          <strong style="color:#fff;">${formatNum(p[s.key])}</strong>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('im-hp').textContent = formatNum(hp);
+    document.getElementById('im-dmg').textContent = `${formatNum(Math.max(1, Math.floor(dmg * 0.85)))} – ${formatNum(Math.max(1, Math.floor(dmg * 1.15)))}`;
+    document.getElementById('im-crit').textContent = `${critPct.toFixed(1).replace('.', ',')}% (${critMultLabel})`;
+    document.getElementById('im-passive').textContent = passiveText;
+
+    document.getElementById('inspect-modal').classList.remove('hidden');
+  } catch (err) {
+    showToast(translateError(err), 'error');
+  }
+}
+
+function closeInspectModal() {
+  document.getElementById('inspect-modal').classList.add('hidden');
 }
