@@ -1,4 +1,4 @@
-const APP_VERSION = '2.3';
+const APP_VERSION = '2.4';
 const SUPABASE_URL = 'https://tdwkboeyrkhukinezhsi.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_zCtZaX_knHV22RAF_ZRz7A_nBCM3bkA';
 
@@ -28,11 +28,11 @@ let lastVersionCheckAt = 0;
 const CLASS_ICONS = { 'Harcos': '⚔️', 'Mágus': '🔮', 'Assassin': '🗡️' };
 const PRIMARY_STAT = { 'Harcos': 'strength', 'Mágus': 'intelligence', 'Assassin': 'dexterity' };
 const STAT_LABELS = [
-  { key: 'strength', name: 'Erő', desc: 'Harcos fő sebzése (2.0x)' },
-  { key: 'dexterity', name: 'Ügyesség', desc: 'Assassin fő sebzése (2.25x)' },
-  { key: 'intelligence', name: 'Intelligencia', desc: 'Mágus fő sebzése (2.65x)' },
-  { key: 'constitution', name: 'Kitartás', desc: 'Életerő (HP) – a szinteddel szorzódik' },
-  { key: 'luck', name: 'Szerencse', desc: 'Kritikus találati esély (+1% / pont)' }
+  { key: 'strength', name: 'Erő', desc: 'Harcos fő sebzése • Védelem Harcos ellen (max 25%)' },
+  { key: 'dexterity', name: 'Ügyesség', desc: 'Assassin fő sebzése • Védelem Assassin ellen (max 25%)' },
+  { key: 'intelligence', name: 'Intelligencia', desc: 'Mágus fő sebzése • Védelem Mágus ellen (max 25%)' },
+  { key: 'constitution', name: 'Kitartás', desc: 'Max Életerő (HP) – szinttel és kaszttal skálázódik' },
+  { key: 'luck', name: 'Szerencse', desc: 'Kritikus esély (max 50%) – magasabb szinten több kell' }
 ];
 
 function compareVersions(a, b) {
@@ -89,6 +89,22 @@ async function checkDeployAndVersion(force = false) {
 
 function applyUpdate() {
   window.location.replace(window.location.pathname + '?v=' + Date.now());
+}
+
+function formatNum(n) {
+  return Number(n || 0).toLocaleString('hu-HU');
+}
+
+function calcStatCost(val) {
+  return Math.min(10000000, (val * 2) + Math.floor((val * val * val) / 100));
+}
+
+function formatNum(n) {
+  return Number(n || 0).toLocaleString('hu-HU');
+}
+
+function calcStatCost(val) {
+  return Math.min(10000000, (val * 2) + Math.floor((val * val * val) / 100));
 }
 
 function calcXpNeeded(level) {
