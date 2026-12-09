@@ -109,10 +109,11 @@ function renderTavern() {
     const displayGold = partyOn ? Math.floor(q.gold * 1.25) : q.gold;
     const displayXp = partyOn ? Math.floor(q.xp * 1.25) : q.xp;
     const canAfford = character.energy >= q.energy_cost;
+    const durLabel = String(q.duration_min).replace('.', ',');
 
     let tagHtml = '';
     if (q.is_bounty) {
-      tagHtml = '<span class="pill-tag tag-bounty">💀 VÉRDÍJAS HARC (+70% + 1 💎)</span>';
+      tagHtml = '<span class="pill-tag tag-bounty">💀 VÉRDÍJAS HARC (+70% • 10% 💎)</span>';
     } else if (q.focus === 'Arany') {
       tagHtml = '<span class="pill-tag tag-gold">🪙 Arany-fókusz</span>';
     } else if (q.focus === 'XP') {
@@ -128,7 +129,7 @@ function renderTavern() {
           <h3 style="color:#fff; font-size:16px;">${escapeHtml(q.name)}</h3>
           <p style="font-size:13px; color:var(--muted); margin:5px 0;">Ellenfél: <strong style="color:#fff;">${escapeHtml(q.monster)}</strong></p>
           <div class="quest-meta">
-            <span>⏱️ ${q.duration_min} perc</span>
+            <span>⏱️ ${durLabel} perc</span>
             <span>⚡ ${q.energy_cost} KV</span>
           </div>
           <div class="quest-rewards" style="margin-top:10px;">
@@ -138,7 +139,7 @@ function renderTavern() {
           ${q.is_bounty ? '<div style="font-size:11px; color:#fca5a5; margin-top:6px;">⚠️ Valódi harc! Vereség esetén 0 jutalom.</div>' : ''}
         </div>
         <button class="${q.is_bounty ? 'btn-danger' : 'btn-rust'}" ${canAfford ? '' : 'disabled'} onclick="handleStartQuest(${idx})">
-          ${canAfford ? `Indulás (${q.duration_min} perc)` : 'Nincs elég KV'}
+          ${canAfford ? `Indulás (${durLabel} perc)` : 'Nincs elég KV'}
         </button>
       </div>
     `;
