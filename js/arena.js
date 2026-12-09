@@ -449,7 +449,7 @@ function playStepAnimation(step, feed) {
   // Mágusnál a lövedék előbb átrepül a pályán, utána csapódik be
   if (actorClass === 'Mágus') {
     const lane = document.getElementById('cm-projectile-lane');
-    const projDur = combatSpeed === 2 ? 150 : 250;
+    const projDur = combatSpeed === 2 ? 200 : 350;
     const proj = document.createElement('div');
     proj.className = `fx-projectile ${step.fireball ? 'fx-proj-fireball' : 'fx-proj-arcane'} ${actorIsLeft ? 'fx-proj-ltr' : 'fx-proj-rtl'}`;
     proj.style.setProperty('--proj-dur', `${projDur}ms`);
@@ -477,7 +477,7 @@ function runNextCombatStep() {
   combatStepIndex++;
   playStepAnimation(step, feed);
 
-  const delay = combatSpeed === 2 ? 400 : 760;
+  const delay = combatSpeed === 2 ? 750 : 1500;
   combatInterval = setTimeout(runNextCombatStep, delay);
 }
 
