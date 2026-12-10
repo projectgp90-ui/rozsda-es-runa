@@ -191,12 +191,12 @@ function renderCharacter() {
     const isPrimary = s.key === pKey;
     return `
       <div class="stat-row ${isPrimary ? 'primary' : ''}">
-        <div>
+        <div class="stat-info">
           <strong>${s.name}</strong>
           ${isPrimary ? '<span class="badge-primary">Fő stat</span>' : ''}
           <div style="font-size:12px; color:var(--muted);">${s.desc}</div>
         </div>
-        <div style="display:flex; align-items:center;">
+        <div class="stat-controls">
           <span class="stat-val-wrap">
             <span class="stat-val" data-stat="${s.key}">${formatNum(baseVal)}</span>
             ${gBonus > 0 ? `<span class="stat-gear-bonus" title="Felszerelés bónusz (nem drágítja a fejlesztést)">+${formatNum(gBonus)}</span>` : ''}
