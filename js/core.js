@@ -1,4 +1,4 @@
-const APP_VERSION = '3.1';
+const APP_VERSION = '3.2';
 const SUPABASE_URL = 'https://tdwkboeyrkhukinezhsi.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_zCtZaX_knHV22RAF_ZRz7A_nBCM3bkA';
 
