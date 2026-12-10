@@ -1401,3 +1401,58 @@ tr.me { background: rgba(56, 189, 248, 0.08); }
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
+
+/* ============================================================
+   v3.1 STAT + FELSZERELÉS BÓNUSZ IGAZÍTÁS (NAGY SZÁMOKNÁL IS)
+   ============================================================ */
+.stat-row {
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+
+.stat-info {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+
+.stat-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.stat-val-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.stat-val-wrap .stat-val {
+  margin: 0 !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+
+.stat-gear-bonus {
+  margin-left: 0;
+  white-space: nowrap;
+}
+
+.stat-controls .btn-rust {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+  .stat-controls {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 4px;
+  }
+}
