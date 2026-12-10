@@ -147,6 +147,7 @@ async function loadArenaAndHall() {
     logsEl.innerHTML = recentCombatLogs.map((l, idx) => {
       const iWon = l.winner_id === character.id;
       const iWasDefender = l.defender_id === character.id;
+      const isNewDefense = iWasDefender && arenaHighlightCutoff && new Date(l.created_at).getTime() > new Date(arenaHighlightCutoff).getTime();
       const date = new Date(l.created_at).toLocaleString('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
       const hasLog = Array.isArray(l.log) && l.log.length > 0;
       let goldTxt = '';
@@ -164,7 +165,7 @@ async function loadArenaAndHall() {
       return `
         <div style="padding:6px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <span>
-            <strong style="color:${iWon ? '#86efac' : '#fca5a5'}">${iWon ? 'GYŐZELEM' : 'VERESÉG'}</strong> –
+           ${isNewDefense ? '<span class="new-log-badge">ÚJ</span>' : ''}<strong style="color:${iWon ? '#86efac' : '#fca5a5'}">${iWon ? 'GYŐZELEM' : 'VERESÉG'}</strong> –
             ${escapeHtml(l.attacker_name)} vs ${escapeHtml(l.defender_name)}<span style="color:var(--gold);">${goldTxt}</span><span style="color:var(--purple);">${ptsTxt}</span>
           </span>
           <span style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
