@@ -21,33 +21,55 @@ function renderArenaCooldown() {
   clearInterval(arenaInterval);
   const box = document.getElementById('arena-cooldown-box');
   const timerEl = document.getElementById('arena-cooldown-timer');
+  const shieldBox = document.getElementById('arena-shield-box');
+  const shieldTimerEl = document.getElementById('arena-shield-timer');
 
   const updateArenaTimer = () => {
     const btns = document.querySelectorAll('.arena-fight-btn');
-    if (!character || !character.arena_cooldown_until) {
-      box.classList.add('hidden');
-      btns.forEach(b => b.disabled = false);
-      clearInterval(arenaInterval);
-      return;
-    }
+    let keepRunning = false;
 
-    const diffMs = new Date(character.arena_cooldown_until).getTime() - Date.now();
-    if (diffMs <= 0) {
-      box.classList.add('hidden');
-      btns.forEach(b => b.disabled = false);
-      clearInterval(arenaInterval);
-    } else {
+    const cdMs = (character && character.arena_cooldown_until)
+      ? (new Date(character.arena_cooldown_until).getTime() - Date.now())
+      : 0;
+
+    if (cdMs > 0) {
       box.classList.remove('hidden');
       btns.forEach(b => b.disabled = true);
-      const totalSec = Math.ceil(diffMs / 1000);
+      const totalSec = Math.ceil(cdMs / 1000);
       const min = String(Math.floor(totalSec / 60)).padStart(2, '0');
       const sec = String(totalSec % 60).padStart(2, '0');
       timerEl.textContent = `${min}:${sec}`;
+      keepRunning = true;
+    } else {
+      box.classList.add('hidden');
+      btns.forEach(b => b.disabled = false);
     }
+
+    if (shieldBox && shieldTimerEl) {
+      const shMs = (character && character.gold_shield_until)
+        ? (new Date(character.gold_shield_until).getTime() - Date.now())
+        : 0;
+
+      if (shMs > 0) {
+        shieldBox.classList.remove('hidden');
+        const totalSec = Math.ceil(shMs / 1000);
+        const min = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const sec = String(totalSec % 60).padStart(2, '0');
+        shieldTimerEl.textContent = `${min}:${sec}`;
+        keepRunning = true;
+      } else {
+        shieldBox.classList.add('hidden');
+      }
+    }
+
+    return keepRunning;
   };
 
-  updateArenaTimer();
-  arenaInterval = setInterval(updateArenaTimer, 500);
+  if (updateArenaTimer()) {
+    arenaInterval = setInterval(() => {
+      if (!updateArenaTimer()) clearInterval(arenaInterval);
+    }, 500);
+  }
 }
 
 async function loadArenaAndHall() {
@@ -76,14 +98,19 @@ async function loadArenaAndHall() {
   } else {
     document.getElementById('arena-list').innerHTML = enemies.map(p => {
       const isLowSteal = (character.level - p.level) >= 10;
+      const shieldMs = p.gold_shield_until ? (new Date(p.gold_shield_until).getTime() - Date.now()) : 0;
+      const isShielded = shieldMs > 0;
+      const shieldMin = isShielded ? Math.max(1, Math.ceil(shieldMs / 60000)) : 0;
       const prev = calcArenaPreview(character.arena_points, p.arena_points);
       const lossLabel = prev.loseLoss > 0 ? `-${prev.loseLoss}` : '0';
       return `
         <tr>
           <td>
             <strong>${escapeHtml(p.name)}</strong>
-            ${p.is_rich ? '<span class="rich-badge">💰 Zsíros préda</span>' : ''}
-            ${isLowSteal ? '<span class="low-steal-tag">(5% rablás)</span>' : ''}
+            ${isShielded
+              ? `<span class="shield-badge" title="Aranya védett – csak Aréna pontért támadható">🔒 Zárt erszény (${shieldMin}p)</span>`
+              : `${p.is_rich ? '<span class="rich-badge">💰 Zsíros préda</span>' : ''}${isLowSteal ? '<span class="low-steal-tag">(5% rablás)</span>' : ''}`
+            }
           </td>
           <td>${CLASS_ICONS[p.class] || ''} ${escapeHtml(p.class)}</td>
           <td>${p.level}</td>
@@ -451,7 +478,7 @@ function playStepAnimation(step, feed) {
   // Mágusnál a lövedék előbb átrepül a pályán, utána csapódik be
   if (actorClass === 'Mágus') {
     const lane = document.getElementById('cm-projectile-lane');
-    const projDur = combatSpeed === 2 ? 200 : 350;
+    const projDur = combatSpeed === 2 ? 150 : 250;
     const proj = document.createElement('div');
     proj.className = `fx-projectile ${step.fireball ? 'fx-proj-fireball' : 'fx-proj-arcane'} ${actorIsLeft ? 'fx-proj-ltr' : 'fx-proj-rtl'}`;
     proj.style.setProperty('--proj-dur', `${projDur}ms`);
@@ -528,6 +555,11 @@ function openReplayLog(idx) {
 }
 
 async function handleFight(defenderId) {
+  if (character && character.gold_shield_until && new Date(character.gold_shield_until).getTime() > Date.now()) {
+    if (!confirm('🔒 A Zárt erszényed még aktív! Ha most megtámadsz valakit, azonnal elveszíted az aranyvédelmet. Biztosan kihívod?')) {
+      return;
+    }
+  }
   document.querySelectorAll('.arena-fight-btn').forEach(b => b.disabled = true);
   try {
     const { data, error } = await sb.rpc('fight_arena', { p_defender_id: defenderId });
@@ -654,7 +686,9 @@ function finishCombatDisplay() {
       resBox.className = 'banner-win';
       resBox.textContent = currentCombatData.gold_won > 0
         ? `🏆 GYŐZELEM! Elloptál ${formatNum(currentCombatData.gold_won)} aranyat (${currentCombatData.steal_pct}%) és +${ptsWon} Aréna pontot!`
-        : `🏆 GYŐZELEM! Az ellenfél zsebe üres volt (0 arany), de szereztél +${ptsWon} Aréna pontot!`;
+        : currentCombatData.defender_shielded
+          ? `🏆 GYŐZELEM! Az ellenfél 🔒 Zárt erszénye védte az aranyát (0 arany), de szereztél +${ptsWon} Aréna pontot!`
+          : `🏆 GYŐZELEM! Az ellenfél zsebe üres volt (0 arany), de szereztél +${ptsWon} Aréna pontot!`;
     } else {
       const ptsLost = currentCombatData.points_lost ?? 10;
       const lossText = ptsLost > 0 ? `-${ptsLost} Aréna pont` : '0 pont vesztés';
