@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3.0" />
+  <link rel="stylesheet" href="style.css?v=3.0.1" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -273,7 +273,7 @@
           <div>
             <h3 style="color:var(--gold);">Véres Aréna (PvP)</h3>
             <p style="color:var(--muted); font-size:13px;">
-              Győzelemkor elrabolod az ellenfél aranyának <strong>10%-át</strong> (10+ szinttel alacsonyabbtól <strong>5%-ot</strong>). 5 perc pihenőidő harcok között.
+              Győzelemkor elrabolod az ellenfél aranyának <strong>10%-át</strong> (10+ szinttel alacsonyabbtól <strong>5%-ot</strong>). 10 perc pihenőidő harcok között.
             </p>
           </div>
           <button class="btn-ghost" onclick="loadArenaAndHall()">🔄 Frissítés</button>
@@ -281,7 +281,7 @@
 
         <div id="arena-cooldown-box" class="cooldown-banner hidden">
           <span>⏳ Pihenőidő az Arénában – a következő kihívásig hátravan:</span>
-          <strong id="arena-cooldown-timer" style="font-family:'Cinzel', serif; font-size:22px; color:var(--gold);">05:00</strong>
+          <strong id="arena-cooldown-timer" style="font-family:'Cinzel', serif; font-size:22px; color:var(--gold);">10:00</strong>
         </div>
 
         <div style="overflow-x:auto;">
