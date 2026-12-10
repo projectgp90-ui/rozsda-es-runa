@@ -1,4 +1,4 @@
-const APP_VERSION = '3.3';
+const APP_VERSION = '3.3.2';
 const SUPABASE_URL = 'https://tdwkboeyrkhukinezhsi.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_zCtZaX_knHV22RAF_ZRz7A_nBCM3bkA';
 
@@ -26,6 +26,8 @@ let currentCombatData = null;
 // Menü értesítések (v3.3)
 let unreadArenaCount = 0;
 let arenaHighlightCutoff = null;
+let lastKnownArenaSeenAt = null;
+let lastArenaCheckAt = 0;
 let tavernBadgeObserver = null;
 
 // Verziófigyelő változók
@@ -180,19 +182,25 @@ async function markArenaAsSeen() {
   unreadArenaCount = 0;
   renderArenaBadge();
   character.last_arena_seen_at = new Date().toISOString();
+  lastKnownArenaSeenAt = character.last_arena_seen_at;
   try {
     await sb.rpc('mark_arena_seen');
   } catch (_) {}
 }
 
-async function checkArenaNotifications(isInitial = false) {
+async function checkArenaNotifications(isInitial = false, force = false) {
   if (!sb || !currentUser || !character) return;
+  const now = Date.now();
+  if (!isInitial && !force && (now - lastArenaCheckAt) < 10000) return;
+  lastArenaCheckAt = now;
+
   try {
     const { data, error } = await sb.rpc('check_arena_notifications');
     if (error || !data) return;
 
     const count = Number(data.unread_count || 0);
     const prevCount = unreadArenaCount;
+    if (data.last_seen_at) lastKnownArenaSeenAt = data.last_seen_at;
 
     if (activeTab === 'arena') {
       if (count > 0) {
@@ -251,7 +259,7 @@ function evaluateServerVersion(state) {
 
 async function checkDeployAndVersion(force = false) {
   const now = Date.now();
-  if (!force && (now - lastVersionCheckAt) < 15000) return;
+  if (!force && (now - lastVersionCheckAt) < 60000) return;
   lastVersionCheckAt = now;
 
   try {
@@ -376,6 +384,7 @@ async function handleLogout() {
   if (tavernBadgeObserver) tavernBadgeObserver.disconnect();
   unreadArenaCount = 0;
   arenaHighlightCutoff = null;
+  lastKnownArenaSeenAt = null;
   activeTab = 'hero';
   renderArenaBadge();
   const tb = document.getElementById('badge-tavern');
@@ -399,16 +408,16 @@ async function loadCharacterOrCreate() {
     try { await sb.rpc('ping_online'); } catch (_) {}
     await refreshServerState();
     renderCharacter();
-    loadArenaAndHall();
     initTavernBadgeWatcher();
-    checkArenaNotifications(true);
+    checkArenaNotifications(true, true);
 
     clearInterval(notifyInterval);
+    const pollMs = 55000 + Math.floor(Math.random() * 15000);
     notifyInterval = setInterval(() => {
       if (document.visibilityState === 'visible') {
-        checkArenaNotifications(false);
+        checkArenaNotifications(false, true);
       }
-    }, 30000);
+    }, pollMs);
   }
 }
 
@@ -422,7 +431,7 @@ async function refreshServerState() {
   }
 }
 
-function switchTab(tab) {
+async function switchTab(tab) {
   activeTab = tab;
   ['hero', 'tavern', 'shop', 'arena', 'hall'].forEach(t => {
     const el = document.getElementById('tab-' + t);
@@ -434,13 +443,27 @@ function switchTab(tab) {
   if (tab === 'tavern') refreshServerState();
   if (tab === 'shop' && typeof loadShop === 'function') loadShop();
   if (tab === 'arena') {
-    if (unreadArenaCount > 0 && character) {
-      arenaHighlightCutoff = character.last_arena_seen_at || null;
-      markArenaAsSeen();
-    } else {
-      arenaHighlightCutoff = null;
+    if (character) {
+      if (unreadArenaCount > 0) {
+        arenaHighlightCutoff = lastKnownArenaSeenAt || character.last_arena_seen_at || null;
+        await markArenaAsSeen();
+      } else {
+        try {
+          const { data } = await sb.rpc('check_arena_notifications');
+          if (data && Number(data.unread_count || 0) > 0) {
+            arenaHighlightCutoff = data.last_seen_at || character.last_arena_seen_at || null;
+            await markArenaAsSeen();
+          } else {
+            arenaHighlightCutoff = null;
+          }
+        } catch (_) {
+          arenaHighlightCutoff = null;
+        }
+      }
     }
     loadArenaAndHall();
+  } else {
+    checkArenaNotifications(false, false);
   }
   if (tab === 'hall') loadArenaAndHall();
 }
@@ -455,11 +478,11 @@ window.addEventListener('DOMContentLoaded', async () => {
   sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   checkDeployAndVersion(true);
-  setInterval(() => checkDeployAndVersion(false), 120000);
+  setInterval(() => checkDeployAndVersion(false), 180000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       checkDeployAndVersion(false);
-      checkArenaNotifications(false);
+      checkArenaNotifications(false, false);
       updateTavernBadge();
     }
   });
