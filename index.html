@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3.1" />
+  <link rel="stylesheet" href="style.css?v=3.2" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -273,7 +273,7 @@
           <div>
             <h3 style="color:var(--gold);">Véres Aréna (PvP)</h3>
             <p style="color:var(--muted); font-size:13px;">
-              A győztes elrabolja a vesztes aranyának <strong>10%-át</strong> (10+ szinttel alacsonyabbtól <strong>5%-ot</strong>) – vereségnél te is buksz! Kezdő csapás: 50/50 véletlenszerű • 10 perc pihenőidő.
+              A győztes elrabolja a vesztes aranyának <strong>10%-át</strong> (10+ szinttel alacsonyabbtól <strong>5%-ot</strong>) – vereségnél te is buksz! Ha kifosztanak védekezésben, <strong>1 órára 🔒 Zárt erszény</strong> véd a további rablástól (támadással elveszíted). Kezdő csapás: 50/50 • 10 perc pihenőidő.
             </p>
           </div>
           <button class="btn-ghost" onclick="loadArenaAndHall()">🔄 Frissítés</button>
@@ -282,6 +282,11 @@
         <div id="arena-cooldown-box" class="cooldown-banner hidden">
           <span>⏳ Pihenőidő az Arénában – a következő kihívásig hátravan:</span>
           <strong id="arena-cooldown-timer" style="font-family:'Cinzel', serif; font-size:22px; color:var(--gold);">10:00</strong>
+        </div>
+
+        <div id="arena-shield-box" class="shield-banner hidden">
+          <span>🔒 <strong>Zárt erszény aktív</strong> – Az aranyad védve van a fosztogatástól, de ha kihívsz valakit, azonnal elveszíted!</span>
+          <strong id="arena-shield-timer" style="font-family:'Cinzel', serif; font-size:20px; color:#93c5fd;">60:00</strong>
         </div>
 
         <div style="overflow-x:auto;">
@@ -327,7 +332,7 @@
     </section>
 
     <footer class="footer-version">
-      Rozsda és Rúna • <span id="app-version-label">v3.1</span>
+      Rozsda és Rúna • <span id="app-version-label">v3.2</span>
     </footer>
   </div>
 
@@ -447,10 +452,10 @@
     </div>
   </div>
 
-  <script src="js/core.js?v=3.1"></script>
-  <script src="js/hero.js?v=3.1"></script>
-  <script src="js/shop.js?v=3.1"></script>
-  <script src="js/tavern.js?v=3.1"></script>
-  <script src="js/arena.js?v=3.1"></script>
+  <script src="js/core.js?v=3.2"></script>
+  <script src="js/hero.js?v=3.2"></script>
+  <script src="js/shop.js?v=3.2"></script>
+  <script src="js/tavern.js?v=3.2"></script>
+  <script src="js/arena.js?v=3.2"></script>
 </body>
 </html>
