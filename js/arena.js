@@ -124,7 +124,9 @@ async function loadArenaAndHall() {
       const hasLog = Array.isArray(l.log) && l.log.length > 0;
       let goldTxt = '';
       if (l.gold_won > 0) {
-        goldTxt = iWon ? ` (+${formatNum(l.gold_won)} 🪙)` : (iWasDefender ? ` (-${formatNum(l.gold_won)} 🪙 ellopva)` : '');
+        goldTxt = iWon
+          ? ` (+${formatNum(l.gold_won)} 🪙)`
+          : ` (-${formatNum(l.gold_won)} 🪙 ${iWasDefender ? 'ellopva' : 'elvesztve'})`;
       }
       let ptsTxt = '';
       if (iWon && l.points_won > 0) {
@@ -510,14 +512,14 @@ function openReplayLog(idx) {
     resBox.className = 'banner-win';
     const roleTxt = iWasDefender ? '🛡️ SIKERES VÉDEKEZÉS!' : '🏆 GYŐZELEM (Támadás)!';
     const parts = [];
-    if (!iWasDefender && l.gold_won > 0) parts.push(`+${formatNum(l.gold_won)} arany`);
+    if (l.gold_won > 0) parts.push(`+${formatNum(l.gold_won)} arany`);
     if (l.points_won > 0) parts.push(`+${l.points_won} 🏆 pont`);
     resBox.textContent = parts.length > 0 ? `${roleTxt} (${parts.join(' • ')})` : roleTxt;
   } else {
     resBox.className = 'banner-lose';
     const roleTxt = iWasDefender ? '💀 VERESÉG (Védekezés)!' : '💀 VERESÉG (Támadás)!';
     const parts = [];
-    if (iWasDefender && l.gold_won > 0) parts.push(`-${formatNum(l.gold_won)} arany ellopva`);
+    if (l.gold_won > 0) parts.push(`-${formatNum(l.gold_won)} arany ${iWasDefender ? 'ellopva' : 'elvesztve'}`);
     if (l.points_lost > 0) parts.push(`-${l.points_lost} 🏆 pont`);
     resBox.textContent = parts.length > 0 ? `${roleTxt} (${parts.join(' • ')})` : roleTxt;
   }
@@ -656,8 +658,11 @@ function finishCombatDisplay() {
     } else {
       const ptsLost = currentCombatData.points_lost ?? 10;
       const lossText = ptsLost > 0 ? `-${ptsLost} Aréna pont` : '0 pont vesztés';
+      const goldLost = currentCombatData.gold_won ?? 0;
       resBox.className = 'banner-lose';
-      resBox.textContent = `💀 VERESÉG! (${lossText}) Fejleszd a statjaidat és vágj vissza!`;
+      resBox.textContent = goldLost > 0
+        ? `💀 VERESÉG! Elvesztettél ${formatNum(goldLost)} aranyat (${currentCombatData.steal_pct}%) és ${lossText}!`
+        : `💀 VERESÉG! (${lossText}) Fejleszd a statjaidat és vágj vissza!`;
     }
   }
 }
