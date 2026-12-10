@@ -1385,3 +1385,19 @@ tr.me { background: rgba(56, 189, 248, 0.08); }
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================
+   v3.0.1 MOBILOS MODAL GÖRGETÉS (HŐS MEGTEKINTÉS + HARCI ABLAK)
+   ============================================================ */
+.modal-backdrop {
+  overflow-y: auto;
+  padding: 14px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-box {
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
