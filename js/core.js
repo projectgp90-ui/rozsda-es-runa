@@ -1,4 +1,4 @@
-const APP_VERSION = '3.2';
+const APP_VERSION = '3.3';
 const SUPABASE_URL = 'https://tdwkboeyrkhukinezhsi.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_zCtZaX_knHV22RAF_ZRz7A_nBCM3bkA';
 
@@ -15,11 +15,18 @@ let serverState = {
 
 let authMode = 'login';
 let selectedClass = 'Harcos';
+let activeTab = 'hero';
 let questInterval = null;
 let arenaInterval = null;
 let kegInterval = null;
 let combatInterval = null;
+let notifyInterval = null;
 let currentCombatData = null;
+
+// Menü értesítések (v3.3)
+let unreadArenaCount = 0;
+let arenaHighlightCutoff = null;
+let tavernBadgeObserver = null;
 
 // Verziófigyelő változók
 let initialDeployTag = null;
@@ -117,6 +124,108 @@ function calcHeroCombatStats(c) {
     dmg,
     critPct
   };
+}
+
+function updatePageTitleBadge() {
+  const tavernBadge = document.getElementById('badge-tavern');
+  const questReady = tavernBadge && !tavernBadge.classList.contains('hidden');
+  const parts = [];
+  if (unreadArenaCount > 0) parts.push(`⚔️${unreadArenaCount}`);
+  if (questReady) parts.push('✓');
+  document.title = parts.length > 0 ? `(${parts.join(' ')}) Rozsda és Rúna` : 'Rozsda és Rúna';
+}
+
+function updateTavernBadge() {
+  const activeBox = document.getElementById('tavern-active');
+  const finishBtn = document.getElementById('btn-finish-quest');
+  const badge = document.getElementById('badge-tavern');
+  if (!badge || !activeBox || !finishBtn) return;
+
+  const isQuestReady =
+    !activeBox.classList.contains('hidden') &&
+    activeBox.style.display !== 'none' &&
+    !finishBtn.classList.contains('hidden') &&
+    finishBtn.style.display !== 'none';
+
+  badge.classList.toggle('hidden', !isQuestReady);
+  updatePageTitleBadge();
+}
+
+function initTavernBadgeWatcher() {
+  if (tavernBadgeObserver) tavernBadgeObserver.disconnect();
+  const activeBox = document.getElementById('tavern-active');
+  const finishBtn = document.getElementById('btn-finish-quest');
+  if (!activeBox || !finishBtn) return;
+
+  tavernBadgeObserver = new MutationObserver(() => updateTavernBadge());
+  tavernBadgeObserver.observe(activeBox, { attributes: true, attributeFilter: ['class', 'style'] });
+  tavernBadgeObserver.observe(finishBtn, { attributes: true, attributeFilter: ['class', 'style'] });
+  updateTavernBadge();
+}
+
+function renderArenaBadge() {
+  const badge = document.getElementById('badge-arena');
+  if (!badge) return;
+  if (unreadArenaCount > 0) {
+    badge.textContent = unreadArenaCount > 9 ? '9+' : String(unreadArenaCount);
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+  updatePageTitleBadge();
+}
+
+async function markArenaAsSeen() {
+  if (!sb || !character) return;
+  unreadArenaCount = 0;
+  renderArenaBadge();
+  character.last_arena_seen_at = new Date().toISOString();
+  try {
+    await sb.rpc('mark_arena_seen');
+  } catch (_) {}
+}
+
+async function checkArenaNotifications(isInitial = false) {
+  if (!sb || !currentUser || !character) return;
+  try {
+    const { data, error } = await sb.rpc('check_arena_notifications');
+    if (error || !data) return;
+
+    const count = Number(data.unread_count || 0);
+    const prevCount = unreadArenaCount;
+
+    if (activeTab === 'arena') {
+      if (count > 0) {
+        arenaHighlightCutoff = data.last_seen_at || character.last_arena_seen_at;
+        if (!isInitial) {
+          showToast('⚔️ Épp megtámadtak az Arénában! Nézd meg a legutóbbi harcaidat.', 'error');
+        }
+        await markArenaAsSeen();
+        const { data: freshChar } = await sb.rpc('sync_character_state');
+        if (freshChar) {
+          character = freshChar;
+          renderCharacter();
+        }
+        if (typeof loadArenaAndHall === 'function') loadArenaAndHall();
+      } else {
+        unreadArenaCount = 0;
+        renderArenaBadge();
+      }
+      return;
+    }
+
+    unreadArenaCount = count;
+    renderArenaBadge();
+
+    if (!isInitial && count > prevCount) {
+      showToast(`⚔️ Megtámadtak az Arénában! (${count} új harc)`, 'error');
+      const { data: freshChar } = await sb.rpc('sync_character_state');
+      if (freshChar) {
+        character = freshChar;
+        renderCharacter();
+      }
+    }
+  } catch (_) {}
 }
 
 function compareVersions(a, b) {
@@ -263,6 +372,15 @@ async function handleLogout() {
   clearInterval(questInterval);
   clearInterval(arenaInterval);
   clearInterval(kegInterval);
+  clearInterval(notifyInterval);
+  if (tavernBadgeObserver) tavernBadgeObserver.disconnect();
+  unreadArenaCount = 0;
+  arenaHighlightCutoff = null;
+  activeTab = 'hero';
+  renderArenaBadge();
+  const tb = document.getElementById('badge-tavern');
+  if (tb) tb.classList.add('hidden');
+  document.title = 'Rozsda és Rúna';
   await sb.auth.signOut();
   currentUser = null;
   character = null;
@@ -282,6 +400,15 @@ async function loadCharacterOrCreate() {
     await refreshServerState();
     renderCharacter();
     loadArenaAndHall();
+    initTavernBadgeWatcher();
+    checkArenaNotifications(true);
+
+    clearInterval(notifyInterval);
+    notifyInterval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        checkArenaNotifications(false);
+      }
+    }, 30000);
   }
 }
 
@@ -296,6 +423,7 @@ async function refreshServerState() {
 }
 
 function switchTab(tab) {
+  activeTab = tab;
   ['hero', 'tavern', 'shop', 'arena', 'hall'].forEach(t => {
     const el = document.getElementById('tab-' + t);
     if (el) el.classList.toggle('hidden', t !== tab);
@@ -305,7 +433,16 @@ function switchTab(tab) {
   });
   if (tab === 'tavern') refreshServerState();
   if (tab === 'shop' && typeof loadShop === 'function') loadShop();
-  if (tab === 'arena' || tab === 'hall') loadArenaAndHall();
+  if (tab === 'arena') {
+    if (unreadArenaCount > 0 && character) {
+      arenaHighlightCutoff = character.last_arena_seen_at || null;
+      markArenaAsSeen();
+    } else {
+      arenaHighlightCutoff = null;
+    }
+    loadArenaAndHall();
+  }
+  if (tab === 'hall') loadArenaAndHall();
 }
 
 // INDÍTÁS
@@ -320,7 +457,11 @@ window.addEventListener('DOMContentLoaded', async () => {
   checkDeployAndVersion(true);
   setInterval(() => checkDeployAndVersion(false), 120000);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') checkDeployAndVersion(false);
+    if (document.visibilityState === 'visible') {
+      checkDeployAndVersion(false);
+      checkArenaNotifications(false);
+      updateTavernBadge();
+    }
   });
 
   const { data: { session } } = await sb.auth.getSession();
