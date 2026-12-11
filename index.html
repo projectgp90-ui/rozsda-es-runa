@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rozsda és Rúna</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3.3" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)">
+  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin>
+  <link href="[https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap)" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=4.0" />
+  <script src="[https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2)"></script>
 </head>
 <body>
 
@@ -131,6 +131,7 @@
         <button class="nav-btn active" data-tab="hero" onclick="switchTab('hero')">🛡️ Hős</button>
         <button class="nav-btn" data-tab="tavern" onclick="switchTab('tavern')">🍺 Fogadó<span id="badge-tavern" class="nav-badge nav-badge-quest hidden">✓</span></button>
         <button class="nav-btn" data-tab="shop" onclick="switchTab('shop')">🛒 Bolt</button>
+        <button class="nav-btn" data-tab="team" onclick="switchTab('team')">🏰 Csapat<span id="badge-team" class="nav-badge nav-badge-team hidden">0</span></button>
         <button class="nav-btn" data-tab="arena" onclick="switchTab('arena')">⚔️ Aréna<span id="badge-arena" class="nav-badge nav-badge-arena hidden">0</span></button>
         <button class="nav-btn" data-tab="hall" onclick="switchTab('hall')">👑 Dicsőség</button>
       </nav>
@@ -168,7 +169,7 @@
               </div>
             </div>
             <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
-              <strong>Skálázás és védelem:</strong> A felszerelés bónuszai beleszámítanak az Arénába és a mellék-stat ellenállásba (max. 25%), de <strong>nem drágítják</strong> a statfejlesztést.
+              <strong>Skálázás és védelem:</strong> A felszerelés bónuszai beleszámítanak az Arénába, a Csapat-Bossba és a mellék-stat ellenállásba (max. 25%), de <strong>nem drágítják</strong> a statfejlesztést.
             </p>
             <p style="font-size:13px; color:var(--muted);">
               <strong>Aréna tipp:</strong> A nálad tartott arany 10%-át el tudják lopni az Arénában (10+ szinttel magasabbak csak 5%-át) – vigyázz rá, ha ritka tárgyra gyűjtesz!
@@ -250,7 +251,7 @@
         <div id="tavern-choices" class="quest-grid"></div>
       </div>
 
-      <!-- TAB 3: BOLT (v3.1) -->
+      <!-- TAB 3: BOLT -->
       <div id="tab-shop" class="panel hidden">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
@@ -267,7 +268,12 @@
         <div id="shop-grid" class="shop-grid"></div>
       </div>
 
-      <!-- TAB 4: ARÉNA -->
+      <!-- TAB 4: CSAPAT & CSAPAT-BOSS (v4.0) -->
+      <div id="tab-team" class="panel hidden">
+        <div id="team-content" style="color:var(--muted); font-size:14px;">Csapat adatok betöltése...</div>
+      </div>
+
+      <!-- TAB 5: ARÉNA -->
       <div id="tab-arena" class="panel hidden">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
@@ -308,13 +314,19 @@
         <div id="recent-logs" style="margin-top:10px; font-size:13px; color:var(--muted);"></div>
       </div>
 
-      <!-- TAB 5: DICSŐSÉG CSARNOKA -->
+      <!-- TAB 6: DICSŐSÉG CSARNOKA -->
       <div id="tab-hall" class="panel hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <h3 style="color:var(--gold);">Dicsőség Csarnoka</h3>
-          <button class="btn-ghost" onclick="loadArenaAndHall()">🔄 Frissítés</button>
+          <button class="btn-ghost" onclick="if (hallSubTab === 'teams') loadTeamsHall(); else loadArenaAndHall();">🔄 Frissítés</button>
         </div>
-        <div style="overflow-x:auto;">
+
+        <div class="hall-subtabs">
+          <button id="hall-sub-heroes" class="btn-rust" onclick="switchHallSubTab('heroes')">🏆 Hősök</button>
+          <button id="hall-sub-teams" class="btn-ghost" onclick="switchHallSubTab('teams')">🏰 Csapatok</button>
+        </div>
+
+        <div id="hall-heroes-wrap" style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
@@ -328,12 +340,36 @@
             <tbody id="hall-list"></tbody>
           </table>
         </div>
+
+        <div id="hall-teams-wrap" class="hidden" style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Csapat és tagok</th>
+                <th>Létszám</th>
+                <th>Boss-haladás</th>
+                <th>Összpont</th>
+              </tr>
+            </thead>
+            <tbody id="hall-teams-list"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
     <footer class="footer-version">
-      Rozsda és Rúna • <span id="app-version-label">v3.3</span>
+      Rozsda és Rúna • <span id="app-version-label">v4.0</span>
     </footer>
+  </div>
+
+  <!-- 🎁 BOSS-LÁDA NYITÁS MODAL (v4.0) -->
+  <div id="chest-modal" class="modal-backdrop hidden" onclick="if (event.target === this) closeChestModal()">
+    <div class="modal-box" style="max-width:440px;">
+      <h2 style="text-align:center; color:var(--gold); margin-bottom:6px;">🎁 Boss-láda zsákmány</h2>
+      <div id="chest-modal-body"></div>
+      <button class="btn-rust" style="width:100%;" onclick="closeChestModal()">Szuper, bezárás</button>
+    </div>
   </div>
 
   <!-- HŐS MEGTEKINTÉSE MODAL -->
@@ -452,10 +488,11 @@
     </div>
   </div>
 
-  <script src="js/core.js?v=3.3"></script>
-  <script src="js/hero.js?v=3.3"></script>
-  <script src="js/shop.js?v=3.3"></script>
-  <script src="js/tavern.js?v=3.3"></script>
-  <script src="js/arena.js?v=3.3"></script>
+  <script src="js/core.js?v=4.0"></script>
+  <script src="js/hero.js?v=4.0"></script>
+  <script src="js/shop.js?v=4.0"></script>
+  <script src="js/team.js?v=4.0"></script>
+  <script src="js/tavern.js?v=4.0"></script>
+  <script src="js/arena.js?v=4.0"></script>
 </body>
 </html>
