@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4.0.1" />
+  <link rel="stylesheet" href="style.css?v=4.1" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -232,6 +232,28 @@
           </div>
         </div>
 
+        <!-- AKTÍV MUNKA (v4.1 – FELÜLRE UGRIK, HA FUT) -->
+        <div id="tavern-work-active" class="card work-active-card hidden">
+          <div style="color:var(--gold); font-size:12px; text-transform:uppercase; font-weight:700;">⚒️ Folyamatban lévő munka</div>
+          <h2 id="aw-name" style="margin-top:6px;">-</h2>
+          <p id="aw-hours" style="color:var(--muted); margin-top:4px; font-size:13px;">-</p>
+          <div id="aw-timer" class="timer-big">00:00:00</div>
+          <div style="font-size:14px; color:var(--muted); margin-bottom:14px;">
+            Fizetség a műszak végén: <strong style="color:var(--gold);"><span id="aw-gold">0</span> arany</strong>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+              A bér átvételéig az arany biztonságban van az Aréna elől • A Kocsmai Hordó nem hat rá.
+            </div>
+          </div>
+          <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+            <button id="btn-finish-work" class="btn-rune hidden" style="padding:12px 26px; font-size:15px;" onclick="handleFinishWork()">
+              🪙 Bér átvétele
+            </button>
+            <button id="btn-cancel-work" class="btn-ghost" style="padding:9px 18px; font-size:13px; color:#fca5a5;" onclick="handleCancelWork()">
+              ❌ Munka megszakítása (0 arany)
+            </button>
+          </div>
+        </div>
+
         <!-- AKTÍV KÜLDETÉS -->
         <div id="tavern-active" class="card hidden" style="margin-top:10px; text-align:center;">
           <div id="aq-badge" style="color:var(--muted); font-size:12px; text-transform:uppercase; font-weight:700;">Folyamatban lévő küldetés</div>
@@ -247,8 +269,19 @@
           </button>
         </div>
 
-        <!-- 3 DINAMIKUS AJÁNLAT -->
+        <!-- 3 DINAMIKUS KÜLDETÉS -->
         <div id="tavern-choices" class="quest-grid"></div>
+
+        <!-- 3 MUNKALEHETŐSÉG (v4.1) -->
+        <div id="tavern-work-section" class="work-section">
+          <div>
+            <h3 style="color:var(--gold); font-size:17px;">⚒️ Munkalehetőségek</h3>
+            <p style="color:var(--muted); font-size:12px; margin-top:3px;">
+              Egyszerre 3 megbízás érhető el (rövid, közepes, hosszú). A ritkább munkák jóval többet fizetnek. Az ajánlatok csak elvégzett munka után frissülnek – megszakításnál nem jár bér és a tábla sem változik. A Kocsmai Hordó nem hat a munkabérre.
+            </p>
+          </div>
+          <div id="tavern-work-choices" class="work-grid"></div>
+        </div>
       </div>
 
       <!-- TAB 3: BOLT -->
@@ -359,7 +392,7 @@
     </section>
 
     <footer class="footer-version">
-      Rozsda és Rúna • <span id="app-version-label">v4.0</span>
+      Rozsda és Rúna • <span id="app-version-label">v4.1</span>
     </footer>
   </div>
 
@@ -488,11 +521,11 @@
     </div>
   </div>
 
-  <script src="js/core.js?v=4.0.1"></script>
-  <script src="js/hero.js?v=4.0.1"></script>
-  <script src="js/shop.js?v=4.0.1"></script>
-  <script src="js/team.js?v=4.0.1"></script>
-  <script src="js/tavern.js?v=4.0.1"></script>
-  <script src="js/arena.js?v=4.0.1"></script>
+  <script src="js/core.js?v=4.1"></script>
+  <script src="js/hero.js?v=4.1"></script>
+  <script src="js/shop.js?v=4.1"></script>
+  <script src="js/team.js?v=4.1"></script>
+  <script src="js/tavern.js?v=4.1"></script>
+  <script src="js/arena.js?v=4.1"></script>
 </body>
 </html>
