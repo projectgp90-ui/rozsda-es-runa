@@ -1929,3 +1929,139 @@ tr.me { background: rgba(56, 189, 248, 0.08); }
   background: rgba(245, 158, 11, 0.1);
   border: 1px solid rgba(245, 158, 11, 0.35);
 }
+
+/* ============================================================
+   v4.2 FAJOK, NEMEK ÉS PORTRÉK
+   ============================================================ */
+.avatar-badge.has-portrait {
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid rgba(217, 119, 6, 0.55);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.16);
+}
+
+.portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mini-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(217, 119, 6, 0.45);
+  background: rgba(15, 19, 27, 0.95);
+  flex-shrink: 0;
+  font-size: 15px;
+  vertical-align: middle;
+}
+
+.player-name-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cc-emblem.has-portrait {
+  padding: 0;
+  overflow: hidden;
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  border: 2px solid rgba(217, 119, 6, 0.55);
+}
+
+/* Karakterkészítő élő portré + Faj/Nem választó */
+.create-preview-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 18px auto 14px;
+}
+
+.create-portrait-frame {
+  width: 128px;
+  height: 128px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid rgba(245, 158, 11, 0.65);
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.22);
+  background: #0d1117;
+  flex-shrink: 0;
+}
+
+.gender-toggle {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 10px 0 14px;
+}
+
+.gender-toggle button {
+  min-width: 112px;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+.race-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 12px 0 18px;
+}
+
+.race-card {
+  cursor: pointer;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(15, 19, 27, 0.88);
+  border: 1px solid var(--border);
+  text-align: center;
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.race-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.race-card.selected {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, rgba(217, 119, 6, 0.14), rgba(15, 19, 27, 0.96));
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.18);
+}
+
+.race-card-thumb {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 8px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+/* Élőhalott Életelszívás vizuális effekt a harci kártyán */
+.fx-flash-heal {
+  background: radial-gradient(circle, rgba(34, 197, 94, 0.35), transparent 72%);
+}
+
+.fx-float-heal {
+  color: #4ade80 !important;
+  text-shadow: 0 2px 10px rgba(34, 197, 94, 0.75);
+  font-size: 20px !important;
+  top: 28% !important;
+}
+
+@media (max-width: 720px) {
+  .race-grid {
+    grid-template-columns: 1fr;
+  }
+}
