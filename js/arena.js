@@ -354,7 +354,7 @@ function spawnTemporaryEl(container, el, lifetimeMs) {
 }
 
 function triggerSlashEffect(fxLayer, actorClass, isCrit) {
-  const svgNS = '[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)';
+  const svgNS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNS, 'svg');
   svg.setAttribute('viewBox', '0 0 120 120');
   svg.setAttribute('preserveAspectRatio', 'none');
