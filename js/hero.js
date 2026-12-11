@@ -3,11 +3,58 @@ let lastHeroLevel = null;
 let lastHeroShards = null;
 let levelFxTimer = null;
 
+let pickerRace = 'Ember';
+let pickerGender = 'Férfi';
+
+function updateCreatePreview() {
+  const img = document.getElementById('create-preview-img');
+  const title = document.getElementById('create-preview-title');
+  const bonus = document.getElementById('create-preview-bonus');
+  const meta = RACE_META[selectedRace];
+
+  if (img) {
+    const url = getPortraitUrl(selectedRace, selectedGender, selectedClass);
+    if (url) img.src = url;
+  }
+  if (title) {
+    title.textContent = `${selectedRace} ${selectedClass} (${selectedGender})`;
+  }
+  if (bonus && meta) {
+    bonus.textContent = `${meta.icon} ${meta.bonusShort} — ${meta.bonusDesc}`;
+  }
+
+  document.querySelectorAll('#view-create .race-card').forEach(el => {
+    el.classList.toggle('selected', el.dataset.race === selectedRace);
+  });
+
+  document.querySelectorAll('[data-create-race-thumb]').forEach(thumb => {
+    const r = thumb.dataset.createRaceThumb;
+    const url = getPortraitUrl(r, selectedGender, selectedClass);
+    if (url) thumb.src = url;
+  });
+
+  const mBtn = document.getElementById('create-gender-male');
+  const fBtn = document.getElementById('create-gender-female');
+  if (mBtn) mBtn.className = selectedGender === 'Férfi' ? 'btn-rust' : 'btn-ghost';
+  if (fBtn) fBtn.className = selectedGender === 'Nő' ? 'btn-rust' : 'btn-ghost';
+}
+
 function selectClass(cls) {
   selectedClass = cls;
   document.querySelectorAll('.class-card').forEach(el => {
     el.classList.toggle('selected', el.dataset.class === cls);
   });
+  updateCreatePreview();
+}
+
+function selectRace(race) {
+  selectedRace = race;
+  updateCreatePreview();
+}
+
+function selectGender(gender) {
+  selectedGender = gender;
+  updateCreatePreview();
 }
 
 async function handleCreateCharacter() {
@@ -17,18 +64,108 @@ async function handleCreateCharacter() {
   const btn = document.getElementById('btn-create-char');
   btn.disabled = true;
   try {
-    const { data, error } = await sb.rpc('create_character', { p_name: name, p_class: selectedClass });
+    const { data, error } = await sb.rpc('create_character', {
+      p_name: name,
+      p_class: selectedClass,
+      p_race: selectedRace,
+      p_gender: selectedGender
+    });
     if (error) throw error;
     character = data;
     showToast('Hősöd készen áll a harcra!');
     showView('game');
     await refreshServerState();
     renderCharacter();
+    initTavernBadgeWatcher();
     loadArenaAndHall();
   } catch (err) {
     showToast(translateError(err), 'error');
   } finally {
     btn.disabled = false;
+  }
+}
+
+// MEGLÉVŐ JÁTÉKOSOK EGYSZERI INGYENES FAJ- ÉS NEMVÁLASZTÓJA
+function openRacePickerModal() {
+  if (!character) return;
+  pickerRace = character.race || 'Ember';
+  pickerGender = character.gender || 'Férfi';
+
+  const sub = document.getElementById('rp-hero-sub');
+  if (sub) {
+    sub.textContent = `${character.name} • ${character.class} (Szint ${character.level})`;
+  }
+
+  updateRacePickerPreview();
+  const modal = document.getElementById('race-picker-modal');
+  if (modal) modal.classList.remove('hidden');
+}
+
+function selectPickerRace(race) {
+  pickerRace = race;
+  updateRacePickerPreview();
+}
+
+function selectPickerGender(gender) {
+  pickerGender = gender;
+  updateRacePickerPreview();
+}
+
+function updateRacePickerPreview() {
+  if (!character) return;
+  const cls = character.class || 'Harcos';
+  const meta = RACE_META[pickerRace];
+
+  const img = document.getElementById('rp-preview-img');
+  const label = document.getElementById('rp-preview-label');
+  const bonus = document.getElementById('rp-preview-bonus');
+
+  if (img) {
+    const url = getPortraitUrl(pickerRace, pickerGender, cls);
+    if (url) img.src = url;
+  }
+  if (label) {
+    label.textContent = `${pickerRace} ${cls} (${pickerGender})`;
+  }
+  if (bonus && meta) {
+    bonus.textContent = `${meta.icon} ${meta.bonusShort} — ${meta.bonusDesc}`;
+  }
+
+  document.querySelectorAll('#race-picker-modal .race-card').forEach(el => {
+    el.classList.toggle('selected', el.dataset.race === pickerRace);
+  });
+
+  document.querySelectorAll('[data-rp-race-thumb]').forEach(thumb => {
+    const r = thumb.dataset.rpRaceThumb;
+    const url = getPortraitUrl(r, pickerGender, cls);
+    if (url) thumb.src = url;
+  });
+
+  const mBtn = document.getElementById('rp-gender-male');
+  const fBtn = document.getElementById('rp-gender-female');
+  if (mBtn) mBtn.className = pickerGender === 'Férfi' ? 'btn-rust' : 'btn-ghost';
+  if (fBtn) fBtn.className = pickerGender === 'Nő' ? 'btn-rust' : 'btn-ghost';
+}
+
+async function handleConfirmRacePicker() {
+  const btn = document.getElementById('btn-confirm-race-picker');
+  if (btn) btn.disabled = true;
+  try {
+    const { data, error } = await sb.rpc('choose_race_gender', {
+      p_race: pickerRace,
+      p_gender: pickerGender
+    });
+    if (error) throw error;
+    character = data;
+    const modal = document.getElementById('race-picker-modal');
+    if (modal) modal.classList.add('hidden');
+    showToast(`✨ ${pickerRace} (${pickerGender}) kiválasztva!`, 'success');
+    renderCharacter();
+    if (typeof loadArenaAndHall === 'function') loadArenaAndHall();
+  } catch (err) {
+    showToast(translateError(err), 'error');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -144,9 +281,11 @@ function renderCharacter() {
   const xpNeeded = calcXpNeeded(character.level);
   const xpPct = Math.min(100, Math.round((character.xp / xpNeeded) * 100));
 
-  document.getElementById('hdr-icon').textContent = CLASS_ICONS[character.class] || '⚔️';
+  setAvatarElement(document.getElementById('hdr-icon'), character.race, character.gender, character.class);
   document.getElementById('hdr-name').textContent = character.name;
-  document.getElementById('hdr-class').textContent = character.class;
+  document.getElementById('hdr-class').textContent = character.race
+    ? `${character.race} ${character.class}`
+    : character.class;
   document.getElementById('hdr-level').textContent = character.level;
   document.getElementById('hdr-xp').textContent = `${formatNum(character.xp)} / ${formatNum(xpNeeded)}`;
   document.getElementById('hdr-xp-bar').style.width = `${xpPct}%`;
@@ -175,6 +314,9 @@ function renderCharacter() {
 
   const passiveEl = document.getElementById('calc-passive');
   if (passiveEl) passiveEl.textContent = passiveText;
+
+  const racePassiveEl = document.getElementById('calc-race-passive');
+  if (racePassiveEl) racePassiveEl.textContent = formatRacePassiveText(character.race);
 
   const qBonusEl = document.getElementById('calc-quality-bonus');
   if (qBonusEl) {
