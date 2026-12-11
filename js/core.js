@@ -14,6 +14,9 @@ let serverState = {
 };
 
 let authMode = 'login';
+let pendingConfirmEmail = '';
+let resendCooldownUntil = 0;
+let resendInterval = null;
 let selectedClass = 'Harcos';
 let activeTab = 'hero';
 let questInterval = null;
@@ -377,10 +380,12 @@ function showToast(msg, type = 'success') {
 
 function translateError(err) {
   const m = (err?.message || String(err)).toLowerCase();
+  if (m.includes('email not confirmed')) return 'Az email címed még nincs megerősítve! Kattints a levélben kapott linkre (nézd meg a Spam mappát is).';
   if (m.includes('invalid login')) return 'Hibás email cím vagy jelszó!';
   if (m.includes('already registered')) return 'Ez az email cím már regisztrálva van!';
   if (m.includes('duplicate key') && m.includes('name')) return 'Ez a név már foglalt!';
   if (m.includes('password should be at least')) return 'A jelszó legyen legalább 6 karakter!';
+  if (m.includes('rate limit') || m.includes('security purposes')) return 'Túl sok kérés rövid idő alatt – várj egy percet, majd próbáld újra!';
   return err?.message || 'Ismeretlen hiba történt.';
 }
 
@@ -395,6 +400,64 @@ function setAuthMode(mode) {
   document.getElementById('tab-login').className = mode === 'login' ? 'btn-rust' : 'btn-ghost';
   document.getElementById('tab-register').className = mode === 'register' ? 'btn-rust' : 'btn-ghost';
   document.getElementById('auth-submit').textContent = mode === 'login' ? 'Belépés a világba' : 'Fiók létrehozása';
+
+  const hint = document.getElementById('auth-register-hint');
+  if (hint) hint.classList.toggle('hidden', mode !== 'register');
+
+  const form = document.getElementById('auth-form');
+  const confirmBox = document.getElementById('auth-confirm-box');
+  if (form) form.classList.remove('hidden');
+  if (confirmBox) confirmBox.classList.add('hidden');
+}
+
+function showAuthConfirmBox(email) {
+  pendingConfirmEmail = email;
+  const emailEl = document.getElementById('auth-confirm-email');
+  if (emailEl) emailEl.textContent = email;
+
+  const form = document.getElementById('auth-form');
+  const confirmBox = document.getElementById('auth-confirm-box');
+  if (form) form.classList.add('hidden');
+  if (confirmBox) confirmBox.classList.remove('hidden');
+}
+
+function updateResendButtonTimer() {
+  const btn = document.getElementById('btn-resend-confirm');
+  if (!btn) return;
+  const leftSec = Math.ceil((resendCooldownUntil - Date.now()) / 1000);
+  if (leftSec > 0) {
+    btn.disabled = true;
+    btn.textContent = `⏳ Újraküldés (${leftSec} mp)`;
+  } else {
+    clearInterval(resendInterval);
+    btn.disabled = false;
+    btn.textContent = '🔄 Megerősítő levél újraküldése';
+  }
+}
+
+async function handleResendConfirmation() {
+  if (!pendingConfirmEmail || Date.now() < resendCooldownUntil) return;
+  const btn = document.getElementById('btn-resend-confirm');
+  if (btn) btn.disabled = true;
+
+  try {
+    const redirectUrl = window.location.origin + window.location.pathname;
+    const { error } = await sb.auth.resend({
+      type: 'signup',
+      email: pendingConfirmEmail,
+      options: { emailRedirectTo: redirectUrl }
+    });
+    if (error) throw error;
+
+    resendCooldownUntil = Date.now() + 60000;
+    clearInterval(resendInterval);
+    updateResendButtonTimer();
+    resendInterval = setInterval(updateResendButtonTimer, 1000);
+    showToast('Megerősítő levél újra elküldve! Nézd meg a Spam mappát is.');
+  } catch (err) {
+    showToast(translateError(err), 'error');
+    if (btn) btn.disabled = false;
+  }
 }
 
 async function handleAuth(e) {
@@ -405,19 +468,42 @@ async function handleAuth(e) {
   btn.disabled = true;
 
   try {
+    const redirectUrl = window.location.origin + window.location.pathname;
     const res = authMode === 'login'
       ? await sb.auth.signInWithPassword({ email, password })
-      : await sb.auth.signUp({ email, password });
+      : await sb.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: redirectUrl }
+        });
 
     if (res.error) throw res.error;
-    if (!res.data.session) {
-      showToast('Ellenőrizd az email fiókodat, vagy kapcsold ki a Confirm email opciót a Supabase-ben!', 'error');
+
+    // Supabase megerősítés mellett már létező emailnél üres identities tömböt ad vissza hiba nélkül
+    if (
+      authMode === 'register' &&
+      res.data?.user &&
+      Array.isArray(res.data.user.identities) &&
+      res.data.user.identities.length === 0
+    ) {
+      showToast('Ez az email cím már regisztrálva van! Lépj be, vagy ellenőrizd a postafiókodat.', 'error');
       return;
     }
+
+    if (!res.data.session) {
+      showAuthConfirmBox(email);
+      showToast('Elküldtük a megerősítő levelet! Nézd meg a Spam mappát is.', 'success');
+      return;
+    }
+
     currentUser = res.data.user;
     showToast(authMode === 'login' ? 'Üdv újra!' : 'Sikeres regisztráció!');
     await loadCharacterOrCreate();
   } catch (err) {
+    const msg = (err?.message || '').toLowerCase();
+    if (msg.includes('email not confirmed')) {
+      showAuthConfirmBox(email);
+    }
     showToast(translateError(err), 'error');
   } finally {
     btn.disabled = false;
@@ -430,6 +516,7 @@ async function handleLogout() {
   clearInterval(arenaInterval);
   clearInterval(kegInterval);
   clearInterval(notifyInterval);
+  clearInterval(resendInterval);
   if (typeof bossCooldownInterval !== 'undefined') clearInterval(bossCooldownInterval);
   if (tavernBadgeObserver) tavernBadgeObserver.disconnect();
   unreadArenaCount = 0;
@@ -445,6 +532,7 @@ async function handleLogout() {
   await sb.auth.signOut();
   currentUser = null;
   character = null;
+  setAuthMode('login');
   showView('auth');
 }
 
@@ -528,7 +616,15 @@ async function switchTab(tab) {
 
 // INDÍTÁS
 window.addEventListener('DOMContentLoaded', async () => {
-  if (window.location.search.includes('v=')) {
+  const rawHash = window.location.hash || '';
+  const rawSearch = window.location.search || '';
+  const isConfirmReturn =
+    rawHash.includes('type=signup') ||
+    rawHash.includes('access_token=') ||
+    rawSearch.includes('code=');
+  const hasAuthLinkError = rawHash.includes('error_description=') || rawSearch.includes('error_description=');
+
+  if (rawSearch.includes('v=')) {
     window.history.replaceState({}, document.title, window.location.pathname);
   }
 
@@ -546,10 +642,21 @@ window.addEventListener('DOMContentLoaded', async () => {
   });
 
   const { data: { session } } = await sb.auth.getSession();
+
+  if (isConfirmReturn || hasAuthLinkError) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+
   if (session?.user) {
     currentUser = session.user;
+    if (isConfirmReturn) {
+      showToast('✅ Email cím sikeresen megerősítve! Üdv a Rozsda és Rúna világában!', 'success');
+    }
     await loadCharacterOrCreate();
   } else {
     showView('auth');
+    if (hasAuthLinkError) {
+      showToast('A megerősítő link lejárt vagy érvénytelen. Próbálj belépni és kérj új levelet!', 'error');
+    }
   }
 });
