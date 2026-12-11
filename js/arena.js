@@ -165,7 +165,7 @@ async function loadArenaAndHall() {
       return `
         <div style="padding:6px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <span>
-           ${isNewDefense ? '<span class="new-log-badge">ÚJ</span>' : ''}<strong style="color:${iWon ? '#86efac' : '#fca5a5'}">${iWon ? 'GYŐZELEM' : 'VERESÉG'}</strong> –
+            ${isNewDefense ? '<span class="new-log-badge">ÚJ</span>' : ''}<strong style="color:${iWon ? '#86efac' : '#fca5a5'}">${iWon ? 'GYŐZELEM' : 'VERESÉG'}</strong> –
             ${escapeHtml(l.attacker_name)} vs ${escapeHtml(l.defender_name)}<span style="color:var(--gold);">${goldTxt}</span><span style="color:var(--purple);">${ptsTxt}</span>
           </span>
           <span style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
@@ -196,6 +196,26 @@ function inferStageData(data) {
   const leftName = data.attacker;
   const rightName = data.defender;
 
+  if (data.mode === 'boss') {
+    const leftMaxHp = Math.max(1, Number(data.attacker_max_hp || 100));
+    const rightMaxHp = Math.max(1, Number(data.defender_max_hp || 1000));
+    const rightStartHp = Math.max(0, Number(data.defender_start_hp ?? rightMaxHp));
+    return {
+      leftName,
+      rightName,
+      leftClass: data.attacker_class || 'Harcos',
+      rightClass: 'Boss',
+      leftMaxHp,
+      rightMaxHp,
+      leftStartHp: leftMaxHp,
+      rightStartHp,
+      leftHp: leftMaxHp,
+      rightHp: rightStartHp,
+      leftResPct: 0,
+      rightResPct: 0
+    };
+  }
+
   if (data.mode === 'bounty') {
     const heroClass = data.attacker_class || (character ? character.class : 'Harcos');
     const preLevel = data.leveled_up ? Math.max(1, (data.new_level || character.level) - 1) : (character ? character.level : 1);
@@ -216,6 +236,8 @@ function inferStageData(data) {
       rightClass: 'Szörny',
       leftMaxHp: Math.max(1, leftMaxHp),
       rightMaxHp: Math.max(1, rightMaxHp),
+      leftStartHp: Math.max(1, leftMaxHp),
+      rightStartHp: Math.max(1, rightMaxHp),
       leftHp: Math.max(1, leftMaxHp),
       rightHp: Math.max(1, rightMaxHp),
       leftResPct: 0,
@@ -242,6 +264,8 @@ function inferStageData(data) {
     rightClass: data.defender_class || 'Harcos',
     leftMaxHp: Math.max(1, leftMaxHp),
     rightMaxHp: Math.max(1, rightMaxHp),
+    leftStartHp: Math.max(1, leftMaxHp),
+    rightStartHp: Math.max(1, rightMaxHp),
     leftHp: Math.max(1, leftMaxHp),
     rightHp: Math.max(1, rightMaxHp),
     leftResPct: data.attacker_res_pct || 0,
@@ -266,7 +290,12 @@ function setupCombatStage(stage) {
   document.getElementById('cm-left-name').textContent = stage.leftName;
   document.getElementById('cm-left-class').textContent = stage.leftClass;
 
-  document.getElementById('cm-right-icon').textContent = stage.rightClass === 'Szörny' ? '💀' : (CLASS_ICONS[stage.rightClass] || '⚔️');
+  const rightIcon = stage.rightClass === 'Boss'
+    ? '👹'
+    : stage.rightClass === 'Szörny'
+      ? '💀'
+      : (CLASS_ICONS[stage.rightClass] || '⚔️');
+  document.getElementById('cm-right-icon').textContent = rightIcon;
   document.getElementById('cm-right-name').textContent = stage.rightName;
   document.getElementById('cm-right-class').textContent = stage.rightClass;
 
@@ -288,8 +317,8 @@ function setupCombatStage(stage) {
     rightResEl.classList.add('hidden');
   }
 
-  setCardHp('left', stage.leftMaxHp, stage.leftMaxHp, true);
-  setCardHp('right', stage.rightMaxHp, stage.rightMaxHp, true);
+  setCardHp('left', stage.leftStartHp ?? stage.leftMaxHp, stage.leftMaxHp, true);
+  setCardHp('right', stage.rightStartHp ?? stage.rightMaxHp, stage.rightMaxHp, true);
 }
 
 function setCardHp(side, hp, maxHp, instant = false) {
@@ -325,7 +354,7 @@ function spawnTemporaryEl(container, el, lifetimeMs) {
 }
 
 function triggerSlashEffect(fxLayer, actorClass, isCrit) {
-  const svgNS = 'http://www.w3.org/2000/svg';
+  const svgNS = '[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)';
   const svg = document.createElementNS(svgNS, 'svg');
   svg.setAttribute('viewBox', '0 0 120 120');
   svg.setAttribute('preserveAspectRatio', 'none');
@@ -351,7 +380,7 @@ function triggerSlashEffect(fxLayer, actorClass, isCrit) {
     addPath('M 20 22 L 100 98', color1, isCrit ? 6 : 4.5);
     addPath('M 100 22 L 20 98', color2, isCrit ? 6 : 4.5, 'slash-path-delay');
   } else {
-    // Vérdíjas szörny karmolás
+    // Szörny / Boss karmolás
     addPath('M 22 24 Q 58 52 94 94', '#ef4444', 4.5);
     addPath('M 38 16 Q 72 44 106 84', '#f97316', 4.5, 'slash-path-delay');
     addPath('M 12 38 Q 46 66 80 104', '#dc2626', 4.0, 'slash-path-delay2');
@@ -397,7 +426,6 @@ function triggerImpactVisuals(targetSide, actorClass, step) {
     return;
   }
 
-  // Belső felvillanás
   const flash = document.createElement('div');
   let flashClass = 'fx-flash-hit';
   if (step.blocked) flashClass = 'fx-flash-block';
@@ -407,7 +435,6 @@ function triggerImpactVisuals(targetSide, actorClass, step) {
   flash.className = `fx-flash ${flashClass}`;
   spawnTemporaryEl(fxLayer, flash, 500);
 
-  // Kaszt támadás vagy mágikus becsapódás
   if (actorClass === 'Mágus') {
     const ring = document.createElement('div');
     ring.className = `fx-ring ${step.fireball ? 'fx-ring-fire' : 'fx-ring-arcane'}`;
@@ -416,7 +443,6 @@ function triggerImpactVisuals(targetSide, actorClass, step) {
     triggerSlashEffect(fxLayer, actorClass, step.crit);
   }
 
-  // Harcos pajzsblokk ikon
   if (step.blocked) {
     const shield = document.createElement('div');
     shield.className = 'fx-shield-icon';
@@ -424,7 +450,6 @@ function triggerImpactVisuals(targetSide, actorClass, step) {
     spawnTemporaryEl(fxLayer, shield, 480);
   }
 
-  // Felugró sebzésszám
   const num = document.createElement('div');
   let numClass = 'fx-float-num';
   let subLabel = '';
@@ -476,7 +501,6 @@ function playStepAnimation(step, feed) {
     }
   };
 
-  // Mágusnál a lövedék előbb átrepül a pályán, utána csapódik be
   if (actorClass === 'Mágus') {
     const lane = document.getElementById('cm-projectile-lane');
     const projDur = combatSpeed === 2 ? 150 : 250;
@@ -585,9 +609,13 @@ function openCombatModal(data) {
   currentCombatData = data;
   combatStepIndex = 0;
 
-  document.getElementById('cm-title').textContent = data.mode === 'bounty'
-    ? `💀 Vérdíjas Harc: ${data.attacker} ⚔️ ${data.defender}`
-    : `⚔️ Aréna: ${data.attacker} vs ${data.defender}`;
+  if (data.mode === 'boss') {
+    document.getElementById('cm-title').textContent = `👹 Csapat-Boss (Szint ${data.boss_level}): ${data.attacker} ⚔️ ${data.defender}`;
+  } else if (data.mode === 'bounty') {
+    document.getElementById('cm-title').textContent = `💀 Vérdíjas Harc: ${data.attacker} ⚔️ ${data.defender}`;
+  } else {
+    document.getElementById('cm-title').textContent = `⚔️ Aréna: ${data.attacker} vs ${data.defender}`;
+  }
 
   const feed = document.getElementById('cm-feed');
   const resBox = document.getElementById('cm-result');
@@ -640,8 +668,8 @@ function skipCombatAnim() {
   const entries = currentCombatData.log || [];
   feed.innerHTML = '';
 
-  let finalLeftHp = combatStage ? combatStage.leftMaxHp : 0;
-  let finalRightHp = combatStage ? combatStage.rightMaxHp : 0;
+  let finalLeftHp = combatStage ? (combatStage.leftStartHp ?? combatStage.leftMaxHp) : 0;
+  let finalRightHp = combatStage ? (combatStage.rightStartHp ?? combatStage.rightMaxHp) : 0;
 
   entries.forEach(step => {
     appendCombatLine(feed, step);
@@ -668,6 +696,17 @@ function finishCombatDisplay() {
   document.getElementById('cm-speed').classList.add('hidden');
   const resBox = document.getElementById('cm-result');
   resBox.classList.remove('hidden');
+
+  if (currentCombatData.mode === 'boss') {
+    if (currentCombatData.boss_killed) {
+      resBox.className = 'banner-win';
+      resBox.textContent = `🏆 A CSAPAT-BOSS ELESETT! Bevitt sebzésed: ${formatNum(currentCombatData.damage_dealt)} HP – Nyisd ki a 🎁 Zsákmányládát a Csapat fülön!`;
+    } else {
+      resBox.className = 'banner-win';
+      resBox.textContent = `⚔️ TÁMADÁS BEFEJEZVE! Összesen ${formatNum(currentCombatData.damage_dealt)} sebzést vittél be (Boss maradék HP: ${formatNum(currentCombatData.boss_hp_after)}).`;
+    }
+    return;
+  }
 
   if (currentCombatData.mode === 'bounty') {
     if (currentCombatData.won) {
@@ -725,7 +764,7 @@ async function inspectPlayer(playerId) {
     document.getElementById('im-name').innerHTML =
       `${p.is_online ? '<span class="online-dot" title="Online"></span>' : ''}${escapeHtml(p.name)}`;
     document.getElementById('im-meta').textContent =
-      `${p.class} • Szint ${p.level} • 🏆 ${formatNum(p.arena_points)} pont`;
+      `${p.class} • Szint ${p.level} • 🏆 ${formatNum(p.arena_points)} pont${p.team_name ? ` • 🏰 ${p.team_name}` : ''}`;
 
     document.getElementById('im-stats').innerHTML = STAT_LABELS.map(s => {
       const isPrimary = s.key === pKey;
