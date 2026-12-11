@@ -80,10 +80,15 @@ async function loadArenaAndHall() {
     <tr class="clickable-row ${p.id === character.id ? 'me' : ''}" onclick="inspectPlayer('${p.id}')" title="Kattints a statok megtekintéséhez">
       <td><strong>#${idx + 1}</strong></td>
       <td>
-        ${p.is_online ? '<span class="online-dot" title="Online (aktív az elmúlt 10 percben)"></span>' : ''}<strong>${escapeHtml(p.name)}</strong>
-        ${p.id === character.id ? '<span style="color:var(--rune); font-size:12px;">(Te)</span>' : ''}
+        <span class="player-name-cell">
+          ${renderMiniAvatarHtml(p.race, p.gender, p.class)}
+          <span>
+            ${p.is_online ? '<span class="online-dot" title="Online (aktív az elmúlt 10 percben)"></span>' : ''}<strong>${escapeHtml(p.name)}</strong>
+            ${p.id === character.id ? '<span style="color:var(--rune); font-size:12px;">(Te)</span>' : ''}
+          </span>
+        </span>
       </td>
-      <td>${CLASS_ICONS[p.class] || ''} ${escapeHtml(p.class)}</td>
+      <td>${p.race ? `${escapeHtml(p.race)} ` : ''}${escapeHtml(p.class)}</td>
       <td>${p.level}</td>
       <td style="color:var(--purple); font-weight:700;">${formatNum(p.arena_points)}</td>
     </tr>
@@ -106,13 +111,18 @@ async function loadArenaAndHall() {
       return `
         <tr>
           <td>
-            <strong>${escapeHtml(p.name)}</strong>
-            ${isShielded
-              ? `<span class="shield-badge" title="Aranya védett – csak Aréna pontért támadható">🔒 Zárt erszény (${shieldMin}p)</span>`
-              : `${p.is_rich ? '<span class="rich-badge">💰 Zsíros préda</span>' : ''}${isLowSteal ? '<span class="low-steal-tag">(5% rablás)</span>' : ''}`
-            }
+            <span class="player-name-cell">
+              ${renderMiniAvatarHtml(p.race, p.gender, p.class)}
+              <span>
+                <strong>${escapeHtml(p.name)}</strong>
+                ${isShielded
+                  ? `<span class="shield-badge" title="Aranya védett – csak Aréna pontért támadható">🔒 Zárt erszény (${shieldMin}p)</span>`
+                  : `${p.is_rich ? '<span class="rich-badge">💰 Zsíros préda</span>' : ''}${isLowSteal ? '<span class="low-steal-tag">(5% rablás)</span>' : ''}`
+                }
+              </span>
+            </span>
           </td>
-          <td>${CLASS_ICONS[p.class] || ''} ${escapeHtml(p.class)}</td>
+          <td>${p.race ? `${escapeHtml(p.race)} ` : ''}${escapeHtml(p.class)}</td>
           <td>${p.level}</td>
           <td style="color:var(--purple);">
             <strong>${formatNum(p.arena_points)}</strong>
@@ -203,8 +213,12 @@ function inferStageData(data) {
     return {
       leftName,
       rightName,
-      leftClass: data.attacker_class || 'Harcos',
+      leftClass: data.attacker_class || (character ? character.class : 'Harcos'),
       rightClass: 'Boss',
+      leftRace: data.attacker_race || (character ? character.race : null),
+      leftGender: data.attacker_gender || (character ? character.gender : null),
+      rightRace: null,
+      rightGender: null,
       leftMaxHp,
       rightMaxHp,
       leftStartHp: leftMaxHp,
@@ -219,9 +233,8 @@ function inferStageData(data) {
   if (data.mode === 'bounty') {
     const heroClass = data.attacker_class || (character ? character.class : 'Harcos');
     const preLevel = data.leveled_up ? Math.max(1, (data.new_level || character.level) - 1) : (character ? character.level : 1);
-    const hpMult = heroClass === 'Harcos' ? 5.0 : heroClass === 'Assassin' ? 4.0 : 3.3;
 
-    let leftMaxHp = data.attacker_max_hp || (character ? Math.floor(character.constitution * hpMult * (preLevel + 1)) : 100);
+    let leftMaxHp = data.attacker_max_hp || (character ? calcHeroCombatStats({ ...character, level: preLevel }).maxHp : 100);
     const firstLeftHit = entries.find(e => e.target === leftName && !e.dodged);
     if (firstLeftHit) leftMaxHp = Math.max(leftMaxHp, (firstLeftHit.target_hp || 0) + (firstLeftHit.dmg || 0));
 
@@ -234,6 +247,10 @@ function inferStageData(data) {
       rightName,
       leftClass: heroClass,
       rightClass: 'Szörny',
+      leftRace: data.attacker_race || (character ? character.race : null),
+      leftGender: data.attacker_gender || (character ? character.gender : null),
+      rightRace: null,
+      rightGender: null,
       leftMaxHp: Math.max(1, leftMaxHp),
       rightMaxHp: Math.max(1, rightMaxHp),
       leftStartHp: Math.max(1, leftMaxHp),
@@ -262,6 +279,10 @@ function inferStageData(data) {
     rightName,
     leftClass: data.attacker_class || 'Harcos',
     rightClass: data.defender_class || 'Harcos',
+    leftRace: data.attacker_race || null,
+    leftGender: data.attacker_gender || null,
+    rightRace: data.defender_race || null,
+    rightGender: data.defender_gender || null,
     leftMaxHp: Math.max(1, leftMaxHp),
     rightMaxHp: Math.max(1, rightMaxHp),
     leftStartHp: Math.max(1, leftMaxHp),
@@ -286,18 +307,23 @@ function setupCombatStage(stage) {
   document.getElementById('cm-float-right').innerHTML = '';
   document.getElementById('cm-projectile-lane').innerHTML = '';
 
-  document.getElementById('cm-left-icon').textContent = CLASS_ICONS[stage.leftClass] || '⚔️';
+  setAvatarElement(document.getElementById('cm-left-icon'), stage.leftRace, stage.leftGender, stage.leftClass);
   document.getElementById('cm-left-name').textContent = stage.leftName;
-  document.getElementById('cm-left-class').textContent = stage.leftClass;
+  document.getElementById('cm-left-class').textContent = stage.leftRace
+    ? `${stage.leftRace} ${stage.leftClass}`
+    : stage.leftClass;
 
-  const rightIcon = stage.rightClass === 'Boss'
-    ? '👹'
-    : stage.rightClass === 'Szörny'
-      ? '💀'
-      : (CLASS_ICONS[stage.rightClass] || '⚔️');
-  document.getElementById('cm-right-icon').textContent = rightIcon;
+  const rightIconEl = document.getElementById('cm-right-icon');
+  if (stage.rightClass === 'Boss' || stage.rightClass === 'Szörny') {
+    rightIconEl.classList.remove('has-portrait');
+    rightIconEl.textContent = stage.rightClass === 'Boss' ? '👹' : '💀';
+  } else {
+    setAvatarElement(rightIconEl, stage.rightRace, stage.rightGender, stage.rightClass);
+  }
   document.getElementById('cm-right-name').textContent = stage.rightName;
-  document.getElementById('cm-right-class').textContent = stage.rightClass;
+  document.getElementById('cm-right-class').textContent = stage.rightRace
+    ? `${stage.rightRace} ${stage.rightClass}`
+    : stage.rightClass;
 
   const leftResEl = document.getElementById('cm-left-res');
   if (stage.leftResPct > 0) {
@@ -380,7 +406,6 @@ function triggerSlashEffect(fxLayer, actorClass, isCrit) {
     addPath('M 20 22 L 100 98', color1, isCrit ? 6 : 4.5);
     addPath('M 100 22 L 20 98', color2, isCrit ? 6 : 4.5, 'slash-path-delay');
   } else {
-    // Szörny / Boss karmolás
     addPath('M 22 24 Q 58 52 94 94', '#ef4444', 4.5);
     addPath('M 38 16 Q 72 44 106 84', '#f97316', 4.5, 'slash-path-delay');
     addPath('M 12 38 Q 46 66 80 104', '#dc2626', 4.0, 'slash-path-delay2');
@@ -415,6 +440,21 @@ function triggerSmokeDodge(fxLayer, floatLayer) {
   label.className = 'fx-float-num fx-float-dodge';
   label.textContent = '💨 KITÉRÉS!';
   spawnTemporaryEl(floatLayer, label, 820);
+}
+
+function triggerHealVisuals(actorSide, healAmount) {
+  const fxLayer = document.getElementById(`cm-fx-${actorSide}`);
+  const floatLayer = document.getElementById(`cm-float-${actorSide}`);
+  if (!fxLayer || !floatLayer) return;
+
+  const flash = document.createElement('div');
+  flash.className = 'fx-flash fx-flash-heal';
+  spawnTemporaryEl(fxLayer, flash, 460);
+
+  const num = document.createElement('div');
+  num.className = 'fx-float-num fx-float-heal';
+  num.innerHTML = `<span class="fx-float-sub">💀 ÉLETELSZÍVÁS</span>+${formatNum(healAmount)} HP`;
+  spawnTemporaryEl(floatLayer, num, 920);
 }
 
 function triggerImpactVisuals(targetSide, actorClass, step) {
@@ -487,8 +527,10 @@ function playStepAnimation(step, feed) {
   }
 
   const actorIsLeft = (step.actor === combatStage.leftName);
+  const actorSide = actorIsLeft ? 'left' : 'right';
   const targetSide = actorIsLeft ? 'right' : 'left';
   const actorClass = actorIsLeft ? combatStage.leftClass : combatStage.rightClass;
+  const actorMaxHp = actorSide === 'left' ? combatStage.leftMaxHp : combatStage.rightMaxHp;
   const targetMaxHp = targetSide === 'left' ? combatStage.leftMaxHp : combatStage.rightMaxHp;
 
   const applyHit = () => {
@@ -498,6 +540,17 @@ function playStepAnimation(step, feed) {
       if (targetSide === 'left') combatStage.leftHp = step.target_hp;
       else combatStage.rightHp = step.target_hp;
       setCardHp(targetSide, step.target_hp, targetMaxHp, false);
+
+      if (step.heal > 0) {
+        const curActorHp = actorSide === 'left' ? combatStage.leftHp : combatStage.rightHp;
+        const nextActorHp = (typeof step.actor_hp === 'number')
+          ? step.actor_hp
+          : Math.min(actorMaxHp, curActorHp + step.heal);
+        if (actorSide === 'left') combatStage.leftHp = nextActorHp;
+        else combatStage.rightHp = nextActorHp;
+        setCardHp(actorSide, nextActorHp, actorMaxHp, false);
+        triggerHealVisuals(actorSide, step.heal);
+      }
     }
   };
 
@@ -652,8 +705,9 @@ function appendCombatLine(feed, step) {
 
     const blockTag = step.blocked ? ' <span style="color:#93c5fd;">🛡️ PAJZSBLOKK</span>' : '';
     const resTag = step.res_pct > 0 ? ` <span style="color:var(--muted); font-size:12px;">(-${step.res_pct}% ell.)</span>` : '';
+    const healTag = step.heal > 0 ? ` <span style="color:#4ade80; font-weight:700;">(+${formatNum(step.heal)} HP 💀)</span>` : '';
 
-    div.innerHTML = `[${step.round}. kör] <strong>${escapeHtml(step.actor)}</strong> ${action} <strong>${escapeHtml(step.target)}</strong> ellenfelére:${blockTag} <strong>-${formatNum(step.dmg)} HP</strong>${resTag} (Maradt: ${formatNum(step.target_hp)} HP)`;
+    div.innerHTML = `[${step.round}. kör] <strong>${escapeHtml(step.actor)}</strong> ${action} <strong>${escapeHtml(step.target)}</strong> ellenfelére:${blockTag} <strong>-${formatNum(step.dmg)} HP</strong>${resTag}${healTag} (Maradt: ${formatNum(step.target_hp)} HP)`;
   }
 
   feed.appendChild(div);
@@ -676,6 +730,14 @@ function skipCombatAnim() {
     if (combatStage && !step.dodged) {
       if (step.target === combatStage.leftName) finalLeftHp = step.target_hp;
       else if (step.target === combatStage.rightName) finalRightHp = step.target_hp;
+
+      if (step.heal > 0) {
+        if (step.actor === combatStage.leftName) {
+          finalLeftHp = (typeof step.actor_hp === 'number') ? step.actor_hp : Math.min(combatStage.leftMaxHp, finalLeftHp + step.heal);
+        } else if (step.actor === combatStage.rightName) {
+          finalRightHp = (typeof step.actor_hp === 'number') ? step.actor_hp : Math.min(combatStage.rightMaxHp, finalRightHp + step.heal);
+        }
+      }
     }
   });
 
@@ -760,11 +822,11 @@ async function inspectPlayer(playerId) {
         ? '🔥 20% Tűzgolyó (200%)'
         : '💨 15% Kitérés';
 
-    document.getElementById('im-icon').textContent = CLASS_ICONS[p.class] || '⚔️';
+    setAvatarElement(document.getElementById('im-icon'), p.race, p.gender, p.class);
     document.getElementById('im-name').innerHTML =
       `${p.is_online ? '<span class="online-dot" title="Online"></span>' : ''}${escapeHtml(p.name)}`;
     document.getElementById('im-meta').textContent =
-      `${p.class} • Szint ${p.level} • 🏆 ${formatNum(p.arena_points)} pont${p.team_name ? ` • 🏰 ${p.team_name}` : ''}`;
+      `${p.race ? `${p.race} ` : ''}${p.class}${p.gender ? ` (${p.gender})` : ''} • Szint ${p.level} • 🏆 ${formatNum(p.arena_points)} pont${p.team_name ? ` • 🏰 ${p.team_name}` : ''}`;
 
     document.getElementById('im-stats').innerHTML = STAT_LABELS.map(s => {
       const isPrimary = s.key === pKey;
@@ -785,6 +847,9 @@ async function inspectPlayer(playerId) {
     document.getElementById('im-dmg').textContent = `${formatNum(Math.max(1, Math.floor(combat.dmg * 0.85)))} – ${formatNum(Math.max(1, Math.floor(combat.dmg * 1.15)))}`;
     document.getElementById('im-crit').textContent = `${combat.critPct.toFixed(1).replace('.', ',')}% (${critMultLabel})`;
     document.getElementById('im-passive').textContent = passiveText;
+
+    const imRace = document.getElementById('im-race-passive');
+    if (imRace) imRace.textContent = formatRacePassiveText(p.race);
 
     const imQ = document.getElementById('im-quality');
     if (imQ) {
