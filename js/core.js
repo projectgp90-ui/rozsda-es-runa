@@ -1,5 +1,5 @@
-const APP_VERSION = '3.3.2';
-const SUPABASE_URL = 'https://tdwkboeyrkhukinezhsi.supabase.co';
+const APP_VERSION = '4.0';
+const SUPABASE_URL = '[https://tdwkboeyrkhukinezhsi.supabase.co](https://tdwkboeyrkhukinezhsi.supabase.co)';
 const SUPABASE_KEY = 'sb_publishable_zCtZaX_knHV22RAF_ZRz7A_nBCM3bkA';
 
 let sb = null;
@@ -23,8 +23,9 @@ let combatInterval = null;
 let notifyInterval = null;
 let currentCombatData = null;
 
-// Menü értesítések (v3.3)
+// Menü értesítések (v3.3 + v4.0 Csapat)
 let unreadArenaCount = 0;
+let unreadTeamCount = 0;
 let arenaHighlightCutoff = null;
 let lastKnownArenaSeenAt = null;
 let lastArenaCheckAt = 0;
@@ -133,6 +134,7 @@ function updatePageTitleBadge() {
   const questReady = tavernBadge && !tavernBadge.classList.contains('hidden');
   const parts = [];
   if (unreadArenaCount > 0) parts.push(`⚔️${unreadArenaCount}`);
+  if (unreadTeamCount > 0) parts.push(`🎁${unreadTeamCount}`);
   if (questReady) parts.push('✓');
   document.title = parts.length > 0 ? `(${parts.join(' ')}) Rozsda és Rúna` : 'Rozsda és Rúna';
 }
@@ -177,6 +179,18 @@ function renderArenaBadge() {
   updatePageTitleBadge();
 }
 
+function renderTeamBadge() {
+  const badge = document.getElementById('badge-team');
+  if (!badge) return;
+  if (unreadTeamCount > 0) {
+    badge.textContent = unreadTeamCount > 9 ? '9+' : String(unreadTeamCount);
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+  updatePageTitleBadge();
+}
+
 async function markArenaAsSeen() {
   if (!sb || !character) return;
   unreadArenaCount = 0;
@@ -201,6 +215,14 @@ async function checkArenaNotifications(isInitial = false, force = false) {
     const count = Number(data.unread_count || 0);
     const prevCount = unreadArenaCount;
     if (data.last_seen_at) lastKnownArenaSeenAt = data.last_seen_at;
+
+    // Csapat értesítés (meghívók + nyitható boss-ládák) – ugyanebből a hívásból
+    const teamCount = Number(data.team_badge_count || 0);
+    if (!isInitial && teamCount > unreadTeamCount) {
+      showToast('🏰 Új csapatmeghívód vagy átvehető Boss-ládád érkezett!');
+    }
+    unreadTeamCount = teamCount;
+    renderTeamBadge();
 
     if (activeTab === 'arena') {
       if (count > 0) {
@@ -331,7 +353,7 @@ function translateError(err) {
   const m = (err?.message || String(err)).toLowerCase();
   if (m.includes('invalid login')) return 'Hibás email cím vagy jelszó!';
   if (m.includes('already registered')) return 'Ez az email cím már regisztrálva van!';
-  if (m.includes('duplicate key') && m.includes('name')) return 'Ez a karakternév már foglalt!';
+  if (m.includes('duplicate key') && m.includes('name')) return 'Ez a név már foglalt!';
   if (m.includes('password should be at least')) return 'A jelszó legyen legalább 6 karakter!';
   return err?.message || 'Ismeretlen hiba történt.';
 }
@@ -381,12 +403,15 @@ async function handleLogout() {
   clearInterval(arenaInterval);
   clearInterval(kegInterval);
   clearInterval(notifyInterval);
+  if (typeof bossCooldownInterval !== 'undefined') clearInterval(bossCooldownInterval);
   if (tavernBadgeObserver) tavernBadgeObserver.disconnect();
   unreadArenaCount = 0;
+  unreadTeamCount = 0;
   arenaHighlightCutoff = null;
   lastKnownArenaSeenAt = null;
   activeTab = 'hero';
   renderArenaBadge();
+  renderTeamBadge();
   const tb = document.getElementById('badge-tavern');
   if (tb) tb.classList.add('hidden');
   document.title = 'Rozsda és Rúna';
@@ -433,7 +458,7 @@ async function refreshServerState() {
 
 async function switchTab(tab) {
   activeTab = tab;
-  ['hero', 'tavern', 'shop', 'arena', 'hall'].forEach(t => {
+  ['hero', 'tavern', 'shop', 'team', 'arena', 'hall'].forEach(t => {
     const el = document.getElementById('tab-' + t);
     if (el) el.classList.toggle('hidden', t !== tab);
   });
@@ -442,6 +467,7 @@ async function switchTab(tab) {
   });
   if (tab === 'tavern') refreshServerState();
   if (tab === 'shop' && typeof loadShop === 'function') loadShop();
+  if (tab === 'team' && typeof loadTeamTab === 'function') loadTeamTab();
   if (tab === 'arena') {
     if (character) {
       if (unreadArenaCount > 0) {
@@ -465,7 +491,12 @@ async function switchTab(tab) {
   } else {
     checkArenaNotifications(false, false);
   }
-  if (tab === 'hall') loadArenaAndHall();
+  if (tab === 'hall') {
+    loadArenaAndHall();
+    if (typeof hallSubTab !== 'undefined' && hallSubTab === 'teams' && typeof loadTeamsHall === 'function') {
+      loadTeamsHall();
+    }
+  }
 }
 
 // INDÍTÁS
