@@ -20,7 +20,6 @@ async function loadTeamTab() {
     if (error) throw error;
     teamState = data;
 
-    // Frissítjük a Csapat jelvényt a valós meghívó + láda szám alapján
     const badgeTotal = (data.incoming_invites?.length || 0) + (data.unclaimed_chests?.length || 0);
     unreadTeamCount = badgeTotal;
     renderTeamBadge();
@@ -111,7 +110,6 @@ function renderTeamTab() {
     : 0;
   const onJoinCd = joinCdMs > 0;
 
-  // 1. HA NINCS CSAPATBAN
   if (!teamState.team) {
     const invites = teamState.incoming_invites || [];
     const canAffordCreate = (character?.rune_shards ?? 0) >= 1 && !onJoinCd;
@@ -173,7 +171,6 @@ function renderTeamTab() {
     return;
   }
 
-  // 2. HA CSAPATBAN VAN
   const t = teamState.team;
   const members = teamState.members || [];
   const summary = teamState.boss_summary || [];
@@ -201,7 +198,6 @@ function renderTeamTab() {
       </div>
     </div>
 
-    <!-- AKTUÁLIS CSAPAT-BOSS -->
     <div class="team-boss-card">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
         <div>
@@ -235,7 +231,6 @@ function renderTeamTab() {
       </div>
     </div>
 
-    <!-- KÉT OSZLOP: BALRA SEBZÉSLOG + CHAT | JOBBRA TAGLISTA + MEGHÍVÓK -->
     <div class="team-two-col">
       <div style="display:flex; flex-direction:column; gap:16px;">
         <div class="panel">
@@ -303,14 +298,17 @@ function renderTeamTab() {
         <h3 style="color:var(--gold); font-size:16px; margin-bottom:10px;">👥 Tagok (${members.length} / 4)</h3>
         ${members.map(m => `
           <div class="team-member-row ${m.is_leader ? 'is-leader' : ''}">
-            <div style="cursor:pointer;" onclick="inspectPlayer('${m.id}')" title="Statok és felszerelés megtekintése">
+            <div style="cursor:pointer; display:flex; align-items:center; gap:10px;" onclick="inspectPlayer('${m.id}')" title="Statok és felszerelés megtekintése">
+              ${renderMiniAvatarHtml(m.race, m.gender, m.class)}
               <div>
-                ${m.is_online ? '<span class="online-dot" title="Online"></span>' : ''}
-                <strong>${escapeHtml(m.name)}</strong>
-                ${m.is_leader ? '<span style="color:var(--gold); font-size:12px; margin-left:4px;">👑 Kapitány</span>' : ''}
-              </div>
-              <div style="font-size:12px; color:var(--muted);">
-                ${CLASS_ICONS[m.class] || ''} ${escapeHtml(m.class)} • Szint ${m.level} • 🏆 ${formatNum(m.arena_points)}
+                <div>
+                  ${m.is_online ? '<span class="online-dot" title="Online"></span>' : ''}
+                  <strong>${escapeHtml(m.name)}</strong>
+                  ${m.is_leader ? '<span style="color:var(--gold); font-size:12px; margin-left:4px;">👑 Kapitány</span>' : ''}
+                </div>
+                <div style="font-size:12px; color:var(--muted);">
+                  ${m.race ? `${escapeHtml(m.race)} ` : ''}${escapeHtml(m.class)} • Szint ${m.level} • 🏆 ${formatNum(m.arena_points)}
+                </div>
               </div>
             </div>
             ${(isLeader && m.id !== character.id) ? `
@@ -338,7 +336,7 @@ function renderTeamTab() {
                       <option value="">-- Vagy válassz szabad játékost --</option>
                       ${freePlayers.map(fp => `
                         <option value="${escapeHtml(fp.name)}" ${fp.on_cooldown ? 'disabled' : ''}>
-                          ${escapeHtml(fp.name)} (${fp.class}, Szint ${fp.level})${fp.on_cooldown ? ' [24ó pihenő]' : ''}
+                          ${escapeHtml(fp.name)} (${fp.race ? `${fp.race} ` : ''}${fp.class}, Szint ${fp.level})${fp.on_cooldown ? ' [24ó pihenő]' : ''}
                         </option>
                       `).join('')}
                     </select>
@@ -596,7 +594,6 @@ function closeChestModal() {
   document.getElementById('chest-modal').classList.add('hidden');
 }
 
-// DICSŐSÉG CSARNOKA – HŐSÖK / CSAPATOK AL-FÜL
 function switchHallSubTab(sub) {
   hallSubTab = sub;
   const hBtn = document.getElementById('hall-sub-heroes');
