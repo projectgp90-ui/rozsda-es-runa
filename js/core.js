@@ -1,4 +1,4 @@
-const APP_VERSION = '4.1';
+const APP_VERSION = '4.2';
 const SUPABASE_URL = 'https://tdwkboeyrkhukinezhsi.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_zCtZaX_knHV22RAF_ZRz7A_nBCM3bkA';
 
@@ -18,6 +18,8 @@ let pendingConfirmEmail = '';
 let resendCooldownUntil = 0;
 let resendInterval = null;
 let selectedClass = 'Harcos';
+let selectedRace = 'Ember';
+let selectedGender = 'Férfi';
 let activeTab = 'hero';
 let questInterval = null;
 let workInterval = null;
@@ -41,6 +43,31 @@ let lastVersionCheckAt = 0;
 
 const CLASS_ICONS = { 'Harcos': '⚔️', 'Mágus': '🔮', 'Assassin': '🗡️' };
 const PRIMARY_STAT = { 'Harcos': 'strength', 'Mágus': 'intelligence', 'Assassin': 'dexterity' };
+
+const RACE_META = {
+  'Ember': {
+    slug: 'human',
+    icon: '🛡️',
+    bonusShort: '+3% Max HP',
+    bonusDesc: 'Szívós túlélő: minden harcban +3% extra maximális életerő.'
+  },
+  'Ork': {
+    slug: 'orc',
+    icon: '🪓',
+    bonusShort: '+3% Sebzés',
+    bonusDesc: 'Nyers erő: minden támadásod +3%-kal nagyobbat sebez.'
+  },
+  'Élőhalott': {
+    slug: 'undead',
+    icon: '💀',
+    bonusShort: '3,5% Életelszívás',
+    bonusDesc: 'Sötét életerő: minden bevitt találatod 3,5%-át visszagyógyulod HP-ként.'
+  }
+};
+
+const GENDER_SLUGS = { 'Férfi': 'male', 'Nő': 'female' };
+const CLASS_SLUGS = { 'Harcos': 'warrior', 'Mágus': 'mage', 'Assassin': 'assassin' };
+
 const STAT_LABELS = [
   { key: 'strength', name: 'Erő', short: 'Erő', desc: 'Harcos fő sebzése • Védelem Harcos ellen (max 25%)' },
   { key: 'dexterity', name: 'Ügyesség', short: 'Ügy', desc: 'Assassin fő sebzése • Védelem Assassin ellen (max 25%)' },
@@ -69,6 +96,39 @@ const QUALITY_THRESHOLDS = [
   { min: 360, pct: 12 },
   { min: 435, pct: 18 }
 ];
+
+function getPortraitUrl(race, gender, cls) {
+  const r = RACE_META[race]?.slug;
+  const g = GENDER_SLUGS[gender];
+  const c = CLASS_SLUGS[cls];
+  if (!r || !g || !c) return null;
+  return `portraits/${r}_${g}_${c}.webp`;
+}
+
+function setAvatarElement(el, race, gender, cls, fallbackEmoji = null) {
+  if (!el) return;
+  const url = getPortraitUrl(race, gender, cls);
+  if (url) {
+    el.classList.add('has-portrait');
+    el.innerHTML = `<img src="${url}" class="portrait-img" alt="${escapeHtml((race || '') + ' ' + (cls || ''))}" />`;
+  } else {
+    el.classList.remove('has-portrait');
+    el.textContent = fallbackEmoji || CLASS_ICONS[cls] || '⚔️';
+  }
+}
+
+function renderMiniAvatarHtml(race, gender, cls) {
+  const url = getPortraitUrl(race, gender, cls);
+  if (url) {
+    return `<span class="mini-avatar"><img src="${url}" class="portrait-img" loading="lazy" alt="${escapeHtml(race + ' ' + cls)}" /></span>`;
+  }
+  return `<span class="mini-avatar">${CLASS_ICONS[cls] || '⚔️'}</span>`;
+}
+
+function formatRacePassiveText(race) {
+  const meta = RACE_META[race];
+  return meta ? `${meta.icon} ${race}: ${meta.bonusShort}` : 'Még nincs kiválasztva';
+}
 
 function calcQualityBonusPct(totalQuality) {
   let pct = 0;
@@ -121,11 +181,18 @@ function calcHeroCombatStats(c) {
   const dmgMult = c.class === 'Harcos' ? 0.55 : c.class === 'Assassin' ? 0.60 : 0.80;
 
   const baseHp = Math.floor(eff.constitution * hpMult * (c.level + 1));
-  const maxHp = Math.max(1, Math.floor((baseHp + bonusHp) * qMult));
+  let maxHp = Math.max(1, Math.floor((baseHp + bonusHp) * qMult));
 
   const baseDmg = Math.max(1, Math.floor(eff[pKey] * dmgMult * (c.level + 1)));
-  const dmg = Math.max(1, Math.floor((baseDmg + bonusDmg) * qMult));
+  let dmg = Math.max(1, Math.floor((baseDmg + bonusDmg) * qMult));
 
+  if (c.race === 'Ember') {
+    maxHp = Math.max(1, Math.floor(maxHp * 1.03));
+  } else if (c.race === 'Ork') {
+    dmg = Math.max(1, Math.floor(dmg * 1.03));
+  }
+
+  const lifestealPct = c.race === 'Élőhalott' ? 3.5 : 0;
   const critPct = Math.min(50, (eff.luck * 10) / (c.level + 8));
 
   return {
@@ -137,7 +204,8 @@ function calcHeroCombatStats(c) {
     qualityBonusPct,
     maxHp,
     dmg,
-    critPct
+    critPct,
+    lifestealPct
   };
 }
 
@@ -245,7 +313,6 @@ async function checkArenaNotifications(isInitial = false, force = false) {
     const prevCount = unreadArenaCount;
     if (data.last_seen_at) lastKnownArenaSeenAt = data.last_seen_at;
 
-    // Csapat értesítés (meghívók + nyitható boss-ládák) – ugyanebből a hívásból
     const teamCount = Number(data.team_badge_count || 0);
     if (!isInitial && teamCount > unreadTeamCount) {
       showToast('🏰 Új csapatmeghívód vagy átvehető Boss-ládád érkezett!');
@@ -393,6 +460,9 @@ function showView(name) {
   ['auth', 'create', 'game'].forEach(v => {
     document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
   });
+  if (name === 'create' && typeof updateCreatePreview === 'function') {
+    updateCreatePreview();
+  }
 }
 
 function setAuthMode(mode) {
@@ -479,7 +549,6 @@ async function handleAuth(e) {
 
     if (res.error) throw res.error;
 
-    // Supabase megerősítés mellett már létező emailnél üres identities tömböt ad vissza hiba nélkül
     if (
       authMode === 'register' &&
       res.data?.user &&
@@ -528,6 +597,8 @@ async function handleLogout() {
   renderTeamBadge();
   const tb = document.getElementById('badge-tavern');
   if (tb) tb.classList.add('hidden');
+  const rpm = document.getElementById('race-picker-modal');
+  if (rpm) rpm.classList.add('hidden');
   document.title = 'Rozsda és Rúna';
   await sb.auth.signOut();
   currentUser = null;
@@ -550,6 +621,10 @@ async function loadCharacterOrCreate() {
     renderCharacter();
     initTavernBadgeWatcher();
     checkArenaNotifications(true, true);
+
+    if ((!character.race || !character.gender) && typeof openRacePickerModal === 'function') {
+      openRacePickerModal();
+    }
 
     clearInterval(notifyInterval);
     const pollMs = 55000 + Math.floor(Math.random() * 15000);
