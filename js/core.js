@@ -1,4 +1,4 @@
-const APP_VERSION = '4.0';
+const APP_VERSION = '4.1';
 const SUPABASE_URL = 'https://tdwkboeyrkhukinezhsi.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_zCtZaX_knHV22RAF_ZRz7A_nBCM3bkA';
 
@@ -17,13 +17,14 @@ let authMode = 'login';
 let selectedClass = 'Harcos';
 let activeTab = 'hero';
 let questInterval = null;
+let workInterval = null;
 let arenaInterval = null;
 let kegInterval = null;
 let combatInterval = null;
 let notifyInterval = null;
 let currentCombatData = null;
 
-// Menü értesítések (v3.3 + v4.0 Csapat)
+// Menü értesítések (v3.3 + v4.0 Csapat + v4.1 Munka)
 let unreadArenaCount = 0;
 let unreadTeamCount = 0;
 let arenaHighlightCutoff = null;
@@ -72,6 +73,14 @@ function calcQualityBonusPct(totalQuality) {
     if (totalQuality >= t.min) pct = t.pct;
   }
   return pct;
+}
+
+function calcWorkHourlyGold(level, tier) {
+  const lv = Math.max(1, Number(level || 1));
+  const t = Math.max(1, Math.min(6, Number(tier || 1)));
+  const dailyGold = 750 + (600 * lv) + (3 * Math.pow(lv, 3));
+  const mult = 1 + ((t - 1) * 0.20);
+  return Math.max(10, Math.round(dailyGold * 0.025 * mult));
 }
 
 function calcHeroCombatStats(c) {
@@ -131,39 +140,56 @@ function calcHeroCombatStats(c) {
 
 function updatePageTitleBadge() {
   const tavernBadge = document.getElementById('badge-tavern');
-  const questReady = tavernBadge && !tavernBadge.classList.contains('hidden');
+  const tavernReady = tavernBadge && !tavernBadge.classList.contains('hidden');
   const parts = [];
   if (unreadArenaCount > 0) parts.push(`⚔️${unreadArenaCount}`);
   if (unreadTeamCount > 0) parts.push(`🎁${unreadTeamCount}`);
-  if (questReady) parts.push('✓');
+  if (tavernReady) parts.push('✓');
   document.title = parts.length > 0 ? `(${parts.join(' ')}) Rozsda és Rúna` : 'Rozsda és Rúna';
 }
 
 function updateTavernBadge() {
+  const badge = document.getElementById('badge-tavern');
+  if (!badge) return;
+
   const activeBox = document.getElementById('tavern-active');
   const finishBtn = document.getElementById('btn-finish-quest');
-  const badge = document.getElementById('badge-tavern');
-  if (!badge || !activeBox || !finishBtn) return;
+  const workActiveBox = document.getElementById('tavern-work-active');
+  const finishWorkBtn = document.getElementById('btn-finish-work');
 
   const isQuestReady =
+    activeBox && finishBtn &&
     !activeBox.classList.contains('hidden') &&
     activeBox.style.display !== 'none' &&
     !finishBtn.classList.contains('hidden') &&
     finishBtn.style.display !== 'none';
 
-  badge.classList.toggle('hidden', !isQuestReady);
+  const isWorkReady =
+    workActiveBox && finishWorkBtn &&
+    !workActiveBox.classList.contains('hidden') &&
+    workActiveBox.style.display !== 'none' &&
+    !finishWorkBtn.classList.contains('hidden') &&
+    finishWorkBtn.style.display !== 'none';
+
+  badge.classList.toggle('hidden', !(isQuestReady || isWorkReady));
   updatePageTitleBadge();
 }
 
 function initTavernBadgeWatcher() {
   if (tavernBadgeObserver) tavernBadgeObserver.disconnect();
-  const activeBox = document.getElementById('tavern-active');
-  const finishBtn = document.getElementById('btn-finish-quest');
-  if (!activeBox || !finishBtn) return;
+  const els = [
+    document.getElementById('tavern-active'),
+    document.getElementById('btn-finish-quest'),
+    document.getElementById('tavern-work-active'),
+    document.getElementById('btn-finish-work')
+  ].filter(Boolean);
+
+  if (els.length === 0) return;
 
   tavernBadgeObserver = new MutationObserver(() => updateTavernBadge());
-  tavernBadgeObserver.observe(activeBox, { attributes: true, attributeFilter: ['class', 'style'] });
-  tavernBadgeObserver.observe(finishBtn, { attributes: true, attributeFilter: ['class', 'style'] });
+  els.forEach(el => {
+    tavernBadgeObserver.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+  });
   updateTavernBadge();
 }
 
@@ -400,6 +426,7 @@ async function handleAuth(e) {
 
 async function handleLogout() {
   clearInterval(questInterval);
+  clearInterval(workInterval);
   clearInterval(arenaInterval);
   clearInterval(kegInterval);
   clearInterval(notifyInterval);
