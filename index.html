@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4.1.1" />
+  <link rel="stylesheet" href="style.css?v=4.2" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -29,6 +29,56 @@
       </p>
       <button class="btn-rune" style="width:100%; padding:12px; font-size:15px;" onclick="applyUpdate()">
         🔄 Játék frissítése most
+      </button>
+    </div>
+  </div>
+
+  <!-- MEGLÉVŐ JÁTÉKOSOK EGYSZERI INGYENES FAJ- ÉS NEMVÁLASZTÓJA (v4.2) -->
+  <div id="race-picker-modal" class="modal-backdrop hidden" style="z-index: 1050;">
+    <div class="modal-box" style="max-width:640px; text-align:center; border-color: var(--gold);">
+      <h2 style="color:var(--gold); margin-bottom:4px;">🧬 Válassz Fajt és Nemet!</h2>
+      <p id="rp-hero-sub" style="color:var(--rune); font-size:13px; font-weight:600;">-</p>
+      <p style="color:var(--muted); font-size:13px; margin-top:4px;">
+        Megérkeztek a fajok és a hősportrék! Válaszd ki ingyen a meglévő karaktered származását és megjelenését.
+      </p>
+
+      <div class="create-preview-row">
+        <div class="create-portrait-frame">
+          <img id="rp-preview-img" src="portraits/human_male_warrior.webp" class="portrait-img" alt="Hős előnézet" />
+        </div>
+        <div style="text-align:left; max-width:340px;">
+          <div id="rp-preview-label" style="font-family:'Cinzel', serif; font-size:18px; color:var(--gold); font-weight:700;">Ember Harcos (Férfi)</div>
+          <div id="rp-preview-bonus" style="font-size:13px; color:#86efac; margin-top:6px; line-height:1.4;">🛡️ +3% Max HP</div>
+          <div class="gender-toggle" style="justify-content:flex-start; margin:12px 0 0;">
+            <button id="rp-gender-male" type="button" class="btn-rust" onclick="selectPickerGender('Férfi')">♂️ Férfi</button>
+            <button id="rp-gender-female" type="button" class="btn-ghost" onclick="selectPickerGender('Nő')">♀️ Nő</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="race-grid">
+        <div class="race-card selected" data-race="Ember" onclick="selectPickerRace('Ember')">
+          <div class="race-card-thumb"><img data-rp-race-thumb="Ember" src="portraits/human_male_warrior.webp" class="portrait-img" alt="Ember" /></div>
+          <h4 style="color:#fff;">🛡️ Ember</h4>
+          <div style="font-size:12px; color:#86efac; font-weight:700; margin-top:4px;">+3% Max HP</div>
+          <p style="font-size:11px; color:var(--muted); margin-top:4px;">Extra szívósság minden harcban.</p>
+        </div>
+        <div class="race-card" data-race="Ork" onclick="selectPickerRace('Ork')">
+          <div class="race-card-thumb"><img data-rp-race-thumb="Ork" src="portraits/orc_male_warrior.webp" class="portrait-img" alt="Ork" /></div>
+          <h4 style="color:#fff;">🪓 Ork</h4>
+          <div style="font-size:12px; color:var(--rust); font-weight:700; margin-top:4px;">+3% Sebzés</div>
+          <p style="font-size:11px; color:var(--muted); margin-top:4px;">Nagyobb ütések PvP-ben és Boss ellen.</p>
+        </div>
+        <div class="race-card" data-race="Élőhalott" onclick="selectPickerRace('Élőhalott')">
+          <div class="race-card-thumb"><img data-rp-race-thumb="Élőhalott" src="portraits/undead_male_warrior.webp" class="portrait-img" alt="Élőhalott" /></div>
+          <h4 style="color:#fff;">💀 Élőhalott</h4>
+          <div style="font-size:12px; color:#4ade80; font-weight:700; margin-top:4px;">3,5% Életelszívás</div>
+          <p style="font-size:11px; color:var(--muted); margin-top:4px;">Minden találat visszagyógyít HP-t.</p>
+        </div>
+      </div>
+
+      <button id="btn-confirm-race-picker" class="btn-rune" style="width:100%; padding:12px; font-size:15px;" onclick="handleConfirmRacePicker()">
+        ✅ Véglegesítés és belépés
       </button>
     </div>
   </div>
@@ -83,16 +133,54 @@
       </div>
     </section>
 
-    <!-- 2. KARAKTERKÉSZÍTÉS -->
-    <section id="view-create" class="panel hidden" style="max-width:780px; margin: 40px auto;">
+    <!-- 2. KARAKTERKÉSZÍTÉS (v4.2: FAJ + NEM + KASZT + ÉLŐ PORTRÉ) -->
+    <section id="view-create" class="panel hidden" style="max-width:820px; margin: 30px auto;">
       <h2 style="text-align:center; color: var(--gold);">Hős Létrehozása</h2>
-      <p style="text-align:center; color: var(--muted); margin-top:4px;">Válassz nevet és kasztot – a döntésed végleges!</p>
+      <p style="text-align:center; color: var(--muted); margin-top:4px;">Válassz nevet, fajt, nemet és kasztot – a döntésed végleges!</p>
 
-      <div class="form-group" style="max-width:380px; margin: 20px auto 0;">
-        <label>Karakter neve (3–20 karakter)</label>
-        <input id="create-name" type="text" minlength="3" maxlength="20" placeholder="Pl. Vasöklű Kael" />
+      <div class="create-preview-row">
+        <div class="create-portrait-frame">
+          <img id="create-preview-img" src="portraits/human_male_warrior.webp" class="portrait-img" alt="Hős előnézet" />
+        </div>
+        <div style="flex:1; min-width:240px; max-width:380px;">
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Karakter neve (3–20 karakter)</label>
+            <input id="create-name" type="text" minlength="3" maxlength="20" placeholder="Pl. Vasöklű Kael" />
+          </div>
+          <div id="create-preview-title" style="font-family:'Cinzel', serif; font-size:16px; color:var(--gold); font-weight:700;">Ember Harcos (Férfi)</div>
+          <div id="create-preview-bonus" style="font-size:12px; color:#86efac; margin-top:4px; line-height:1.4;">🛡️ +3% Max HP — Szívós túlélő: minden harcban +3% extra maximális életerő.</div>
+          <div class="gender-toggle" style="justify-content:flex-start; margin:10px 0 0;">
+            <button id="create-gender-male" type="button" class="btn-rust" onclick="selectGender('Férfi')">♂️ Férfi</button>
+            <button id="create-gender-female" type="button" class="btn-ghost" onclick="selectGender('Nő')">♀️ Nő</button>
+          </div>
+        </div>
       </div>
 
+      <h3 style="color:var(--gold); font-size:15px; margin-top:14px;">1. Faj választása</h3>
+      <div class="race-grid">
+        <div class="race-card selected" data-race="Ember" onclick="selectRace('Ember')">
+          <div class="race-card-thumb"><img data-create-race-thumb="Ember" src="portraits/human_male_warrior.webp" class="portrait-img" alt="Ember" /></div>
+          <h4 style="color:#fff;">🛡️ Ember</h4>
+          <div style="font-size:12px; color:#86efac; font-weight:700; margin-top:4px;">+3% Max HP</div>
+          <p style="font-size:12px; color:var(--muted); margin-top:4px;">Szívós túlélő, extra életerővel minden harcban.</p>
+        </div>
+
+        <div class="race-card" data-race="Ork" onclick="selectRace('Ork')">
+          <div class="race-card-thumb"><img data-create-race-thumb="Ork" src="portraits/orc_male_warrior.webp" class="portrait-img" alt="Ork" /></div>
+          <h4 style="color:#fff;">🪓 Ork</h4>
+          <div style="font-size:12px; color:var(--rust); font-weight:700; margin-top:4px;">+3% Sebzés</div>
+          <p style="font-size:12px; color:var(--muted); margin-top:4px;">Nyers erő, erősebb csapások PvP-ben és Boss ellen.</p>
+        </div>
+
+        <div class="race-card" data-race="Élőhalott" onclick="selectRace('Élőhalott')">
+          <div class="race-card-thumb"><img data-create-race-thumb="Élőhalott" src="portraits/undead_male_warrior.webp" class="portrait-img" alt="Élőhalott" /></div>
+          <h4 style="color:#fff;">💀 Élőhalott</h4>
+          <div style="font-size:12px; color:#4ade80; font-weight:700; margin-top:4px;">3,5% Életelszívás</div>
+          <p style="font-size:12px; color:var(--muted); margin-top:4px;">Minden találatod visszagyógyít HP-t harc közben.</p>
+        </div>
+      </div>
+
+      <h3 style="color:var(--gold); font-size:15px;">2. Kaszt választása</h3>
       <div class="class-grid">
         <div class="class-card selected" data-class="Harcos" onclick="selectClass('Harcos')">
           <div class="class-icon">⚔️</div>
@@ -187,13 +275,17 @@
                 <span style="color:var(--muted);">Quality küszöb bónusz:</span>
                 <strong id="calc-quality-bonus" style="color:#fde047;">0%</strong>
               </div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                <span style="color:var(--muted);">Faji passzív:</span>
+                <strong id="calc-race-passive" style="color:#86efac;">-</strong>
+              </div>
               <div style="display:flex; justify-content:space-between;">
                 <span style="color:var(--muted);">Kaszt passzív:</span>
                 <strong id="calc-passive" style="color:var(--rune);">-</strong>
               </div>
             </div>
             <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
-              <strong>Skálázás és védelem:</strong> A felszerelés bónuszai beleszámítanak az Arénába, a Csapat-Bossba és a mellék-stat ellenállásba (max. 25%), de <strong>nem drágítják</strong> a statfejlesztést.
+              <strong>Skálázás és védelem:</strong> A felszerelés és a faji bónuszok beleszámítanak az Arénába, a Vérdíjas harcba és a Csapat-Bossba, de <strong>nem drágítják</strong> a statfejlesztést.
             </p>
             <p style="font-size:13px; color:var(--muted);">
               <strong>Aréna tipp:</strong> A nálad tartott arany 10%-át el tudják lopni az Arénában (10+ szinttel magasabbak csak 5%-át) – vigyázz rá, ha ritka tárgyra gyűjtesz!
@@ -357,7 +449,7 @@
             <thead>
               <tr>
                 <th>Hős</th>
-                <th>Kaszt</th>
+                <th>Faj / Kaszt</th>
                 <th>Szint</th>
                 <th>Pont</th>
                 <th>Akció</th>
@@ -389,7 +481,7 @@
               <tr>
                 <th>#</th>
                 <th>Hős</th>
-                <th>Kaszt</th>
+                <th>Faj / Kaszt</th>
                 <th>Szint</th>
                 <th>Aréna Pont</th>
               </tr>
@@ -416,7 +508,7 @@
     </section>
 
     <footer class="footer-version">
-      Rozsda és Rúna • <span id="app-version-label">v4.1</span>
+      Rozsda és Rúna • <span id="app-version-label">v4.2</span>
     </footer>
   </div>
 
@@ -458,6 +550,10 @@
         <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
           <span style="color:var(--muted);">Quality bónusz:</span>
           <strong id="im-quality" style="color:#fde047;">0%</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span style="color:var(--muted);">Faji passzív:</span>
+          <strong id="im-race-passive" style="color:#86efac;">-</strong>
         </div>
         <div style="display:flex; justify-content:space-between;">
           <span style="color:var(--muted);">Kaszt passzív:</span>
@@ -545,11 +641,11 @@
     </div>
   </div>
 
-  <script src="js/core.js?v=4.1.1"></script>
-  <script src="js/hero.js?v=4.1.1"></script>
-  <script src="js/shop.js?v=4.1.1"></script>
-  <script src="js/team.js?v=4.1.1"></script>
-  <script src="js/tavern.js?v=4.1.1"></script>
-  <script src="js/arena.js?v=4.1.1"></script>
+  <script src="js/core.js?v=4.2"></script>
+  <script src="js/hero.js?v=4.2"></script>
+  <script src="js/shop.js?v=4.2"></script>
+  <script src="js/team.js?v=4.2"></script>
+  <script src="js/tavern.js?v=4.2"></script>
+  <script src="js/arena.js?v=4.2"></script>
 </body>
 </html>
