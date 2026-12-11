@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4.1" />
+  <link rel="stylesheet" href="style.css?v=4.1.1" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -53,10 +53,32 @@
           <label>Jelszó (min. 6 karakter)</label>
           <input id="auth-password" type="password" required minlength="6" placeholder="••••••" />
         </div>
+        <div id="auth-register-hint" class="auth-hint-box hidden">
+          ✉️ <strong>Valós email cím szükséges:</strong> Regisztráció után megerősítő linket küldünk. Ha nem találod a beérkezett levelek között, nézd meg a <strong>Spam (Levélszemét)</strong> vagy <strong>Promóciók</strong> mappát is!
+        </div>
         <button id="auth-submit" type="submit" class="btn-rune" style="width:100%; margin-top:6px;">
           Belépés a világba
         </button>
       </form>
+
+      <!-- MEGERŐSÍTŐ EMAIL ELKÜLDVE KÁRTYA -->
+      <div id="auth-confirm-box" class="auth-confirm-box hidden">
+        <div class="auth-confirm-icon">✉️</div>
+        <h3 style="color:var(--gold); font-size:17px; margin-bottom:6px;">Megerősítő levél elküldve!</h3>
+        <p style="font-size:13px; color:var(--muted); line-height:1.45;">
+          Aktiváló linket küldtünk erre a címre:<br />
+          <strong id="auth-confirm-email" style="color:#fff;">-</strong>
+        </p>
+        <div class="auth-confirm-spam">
+          ⚠️ <strong>Nem találod a levelet?</strong> Ellenőrizd a <strong>Spam (Levélszemét)</strong> és a <strong>Promóciók</strong> mappát is, és jelöld megbízhatónak a feladót!
+        </div>
+        <button id="btn-resend-confirm" type="button" class="btn-ghost" style="width:100%; margin-bottom:8px; font-size:13px;" onclick="handleResendConfirmation()">
+          🔄 Megerősítő levél újraküldése
+        </button>
+        <button type="button" class="btn-rust" style="width:100%; font-size:13px;" onclick="setAuthMode('login')">
+          Vissza a belépéshez
+        </button>
+      </div>
     </section>
 
     <!-- 2. KARAKTERKÉSZÍTÉS -->
@@ -521,11 +543,11 @@
     </div>
   </div>
 
-  <script src="js/core.js?v=4.1"></script>
-  <script src="js/hero.js?v=4.1"></script>
-  <script src="js/shop.js?v=4.1"></script>
-  <script src="js/team.js?v=4.1"></script>
-  <script src="js/tavern.js?v=4.1"></script>
-  <script src="js/arena.js?v=4.1"></script>
+  <script src="js/core.js?v=4.1.1"></script>
+  <script src="js/hero.js?v=4.1.1"></script>
+  <script src="js/shop.js?v=4.1.1"></script>
+  <script src="js/team.js?v=4.1.1"></script>
+  <script src="js/tavern.js?v=4.1.1"></script>
+  <script src="js/arena.js?v=4.1.1"></script>
 </body>
 </html>
