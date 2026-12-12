@@ -299,7 +299,7 @@ function renderTeamTab() {
         ${members.map(m => `
           <div class="team-member-row ${m.is_leader ? 'is-leader' : ''}">
             <div style="cursor:pointer; display:flex; align-items:center; gap:10px;" onclick="inspectPlayer('${m.id}')" title="Statok és felszerelés megtekintése">
-              ${renderMiniAvatarHtml(m.race, m.gender, m.class)}
+              ${renderMiniAvatarHtml(m.race, m.gender, m.class, m.division, m.is_top1)}
               <div>
                 <div>
                   ${m.is_online ? '<span class="online-dot" title="Online"></span>' : ''}
