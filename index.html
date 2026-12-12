@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4.2.2" />
+  <link rel="stylesheet" href="style.css?v=4.3" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -217,9 +217,10 @@
         <div class="hero-summary">
           <div id="hdr-icon" class="avatar-badge" onclick="if (character) inspectPlayer(character.id)" title="Saját karakter adatlapja">⚔️</div>
           <div>
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <h2 id="hdr-name" style="font-size:20px;">-</h2>
               <span id="hdr-class" style="font-size:12px; color:var(--rune); border:1px solid var(--border); padding:2px 8px; border-radius:99px;">-</span>
+              <span id="hdr-division"></span>
             </div>
             <div style="font-size:13px; color:var(--muted);">
               Szint <strong id="hdr-level" style="color:#fff;">1</strong> • XP: <span id="hdr-xp">0 / 100</span>
@@ -326,7 +327,7 @@
           <div id="keg-box" class="keg-box">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
               <strong id="keg-title" style="color:var(--gold); font-size:14px;">🛢️ Közös Kocsmai Hordó</strong>
-              <span id="keg-status" style="font-size:13px; color:var(--muted);">0 / 80 küldetés</span>
+              <span id="keg-status" style="font-size:13px; color:var(--muted);">0 / 100 küldetés</span>
             </div>
             <div class="bar-wrap" style="margin-top:8px; height:14px;">
               <div id="keg-bar" class="bar-fill-keg" style="width:0%;"></div>
@@ -444,6 +445,8 @@
           <strong id="arena-shield-timer" style="font-family:'Cinzel', serif; font-size:20px; color:#93c5fd;">60:00</strong>
         </div>
 
+        <div id="arena-division-legend" class="div-legend-box"></div>
+
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -508,7 +511,7 @@
     </section>
 
     <footer class="footer-version">
-      Rozsda és Rúna • <span id="app-version-label">v4.2</span>
+      Rozsda és Rúna • <span id="app-version-label">v4.3</span>
     </footer>
   </div>
 
@@ -641,11 +644,11 @@
     </div>
   </div>
 
-  <script src="js/core.js?v=4.2.2"></script>
-  <script src="js/hero.js?v=4.2.2"></script>
-  <script src="js/shop.js?v=4.2.2"></script>
-  <script src="js/team.js?v=4.2.2"></script>
-  <script src="js/tavern.js?v=4.2.2"></script>
-  <script src="js/arena.js?v=4.2.2"></script>
+  <script src="js/core.js?v=4.3"></script>
+  <script src="js/hero.js?v=4.3"></script>
+  <script src="js/shop.js?v=4.3"></script>
+  <script src="js/team.js?v=4.3"></script>
+  <script src="js/tavern.js?v=4.3"></script>
+  <script src="js/arena.js?v=4.3"></script>
 </body>
 </html>
