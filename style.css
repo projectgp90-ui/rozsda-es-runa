@@ -2691,3 +2691,169 @@ html, body {
   70%  { opacity: 0.78; transform: scale(1.12) rotate(-8deg); }
   100% { opacity: 0; transform: scale(1.24) rotate(-14deg); }
 }
+
+/* ============================================================
+   v4.3.1 NAGYOBB PORTRÉK ÉS HANGSÚLYOSABB DIVÍZIÓKERETEK
+   ============================================================ */
+
+/* Felső sáv (saját portré) */
+.hero-summary {
+  align-items: center;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+#hdr-icon.avatar-badge {
+  width: 72px;
+  height: 72px;
+  min-width: 72px;
+  min-height: 72px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+/* Karakter adatlap (Inspect modal) */
+.inspect-head {
+  align-items: center;
+  gap: 14px;
+  padding-top: 8px;
+}
+
+#im-icon.avatar-badge {
+  width: 88px;
+  height: 88px;
+  min-width: 88px;
+  min-height: 88px;
+  border-radius: 14px;
+  flex-shrink: 0;
+}
+
+/* Élő harci kártyák */
+.cc-head {
+  align-items: center;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.cc-emblem.has-portrait {
+  width: 72px !important;
+  height: 72px !important;
+  min-width: 72px;
+  min-height: 72px;
+  border-radius: 12px !important;
+  flex-shrink: 0;
+}
+
+.avatar-badge.has-portrait .portrait-img,
+.cc-emblem.has-portrait .portrait-img {
+  border-radius: 9px;
+}
+
+/* Aréna, Dicsőség Csarnoka és Csapat taglista */
+.mini-avatar {
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 9px !important;
+  font-size: 20px !important;
+}
+
+.mini-avatar .portrait-img {
+  border-radius: 6px;
+}
+
+.player-name-cell {
+  gap: 10px;
+}
+
+#arena-list td,
+#hall-list td {
+  vertical-align: middle;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+/* Karakterkészítő és fajválasztó előnézet */
+.create-portrait-frame {
+  width: 150px;
+  height: 150px;
+}
+
+.race-card-thumb {
+  width: 92px;
+  height: 92px;
+}
+
+/* Hangsúlyosabb divíziókeretek és arányosabb #1 korona */
+.avatar-badge.div-frame,
+.cc-emblem.div-frame {
+  border-width: 3px !important;
+}
+
+.mini-avatar.div-frame {
+  border-width: 2.5px !important;
+}
+
+.avatar-badge.div-obszidian.div-top1::after,
+.cc-emblem.div-obszidian.div-top1::after {
+  top: -15px;
+  font-size: 19px;
+}
+
+#im-icon.div-obszidian.div-top1::after {
+  top: -17px;
+  font-size: 21px;
+}
+
+/* Mobil arányok (hogy táblázatban és harcban is kényelmes maradjon) */
+@media (max-width: 640px) {
+  #hdr-icon.avatar-badge {
+    width: 62px;
+    height: 62px;
+    min-width: 62px;
+    min-height: 62px;
+  }
+
+  #im-icon.avatar-badge {
+    width: 74px;
+    height: 74px;
+    min-width: 74px;
+    min-height: 74px;
+  }
+
+  .cc-emblem.has-portrait {
+    width: 58px !important;
+    height: 58px !important;
+    min-width: 58px;
+    min-height: 58px;
+  }
+
+  .mini-avatar {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 8px !important;
+  }
+
+  .player-name-cell {
+    gap: 8px;
+  }
+
+  .create-portrait-frame {
+    width: 136px;
+    height: 136px;
+  }
+
+  .race-card-thumb {
+    width: 84px;
+    height: 84px;
+  }
+
+  .avatar-badge.div-obszidian.div-top1::after,
+  .cc-emblem.div-obszidian.div-top1::after {
+    top: -13px;
+    font-size: 16px;
+  }
+}
