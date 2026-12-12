@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4.2.1" />
+  <link rel="stylesheet" href="style.css?v=4.2.2" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -215,7 +215,7 @@
     <section id="view-game" class="hidden">
       <header class="panel topbar">
         <div class="hero-summary">
-          <div id="hdr-icon" class="avatar-badge">⚔️</div>
+          <div id="hdr-icon" class="avatar-badge" onclick="if (character) inspectPlayer(character.id)" title="Saját karakter adatlapja">⚔️</div>
           <div>
             <div style="display:flex; align-items:center; gap:8px;">
               <h2 id="hdr-name" style="font-size:20px;">-</h2>
@@ -641,11 +641,11 @@
     </div>
   </div>
 
-  <script src="js/core.js?v=4.2"></script>
-  <script src="js/hero.js?v=4.2"></script>
-  <script src="js/shop.js?v=4.2"></script>
-  <script src="js/team.js?v=4.2"></script>
-  <script src="js/tavern.js?v=4.2"></script>
-  <script src="js/arena.js?v=4.2"></script>
+  <script src="js/core.js?v=4.2.2"></script>
+  <script src="js/hero.js?v=4.2.2"></script>
+  <script src="js/shop.js?v=4.2.2"></script>
+  <script src="js/team.js?v=4.2.2"></script>
+  <script src="js/tavern.js?v=4.2.2"></script>
+  <script src="js/arena.js?v=4.2.2"></script>
 </body>
 </html>
