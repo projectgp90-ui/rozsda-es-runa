@@ -2384,3 +2384,310 @@ html, body {
   35% { transform: translateX(10px) skewX(-5deg); opacity: 0.72; }
   70% { transform: translateX(-4px); opacity: 0.92; }
 }
+
+/* ============================================================
+   v4.3 ARÉNA DIVÍZIÓ PORTRÉKERETEK & ÚJ MÁGUS EFFEKTEK
+   ============================================================ */
+
+/* Korona ne vágódjon le a nagy portrék tetején */
+.avatar-badge.has-portrait,
+.cc-emblem.has-portrait {
+  position: relative;
+  overflow: visible !important;
+}
+
+.avatar-badge.has-portrait .portrait-img,
+.cc-emblem.has-portrait .portrait-img {
+  border-radius: 8px;
+}
+
+.mini-avatar {
+  position: relative;
+}
+
+.mini-avatar .portrait-img {
+  border-radius: 5px;
+}
+
+/* 7 Divízió keret */
+.div-frame {
+  border-width: 2px !important;
+  border-style: solid !important;
+}
+
+.div-frame.div-rozsda {
+  border-color: #6b4432 !important;
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.7), 0 0 4px rgba(107, 68, 50, 0.25);
+}
+
+.div-frame.div-vas {
+  border-color: #64748b !important;
+  box-shadow: 0 0 7px rgba(148, 163, 184, 0.35);
+}
+
+.div-frame.div-bronz {
+  border-color: #cd7f32 !important;
+  box-shadow: 0 0 9px rgba(205, 127, 50, 0.45);
+}
+
+.div-frame.div-ezust {
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 0 11px rgba(226, 232, 240, 0.52);
+}
+
+.div-frame.div-arany {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 13px rgba(245, 158, 11, 0.58), inset 0 0 6px rgba(253, 224, 71, 0.25);
+}
+
+.div-frame.div-runa {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.65), 0 0 4px rgba(186, 230, 253, 0.85);
+  animation: runeFramePulse 2.6s ease-in-out infinite;
+}
+
+.div-frame.div-obszidian {
+  border-color: #a855f7 !important;
+  box-shadow:
+    0 0 0 1px #1e1033,
+    0 0 15px rgba(168, 85, 247, 0.72),
+    0 0 26px rgba(88, 28, 135, 0.55);
+  animation: obsidianFramePulse 2.4s ease-in-out infinite;
+}
+
+/* OBSZIDIÁN #1 EXTRA (ugyanaz az obszidián keret + arany külső szegély és korona) */
+.div-frame.div-obszidian.div-top1 {
+  border-color: #c084fc !important;
+  box-shadow:
+    0 0 0 2px #0f071a,
+    0 0 0 3.5px rgba(250, 204, 21, 0.92),
+    0 0 18px rgba(168, 85, 247, 0.85),
+    0 0 28px rgba(245, 158, 11, 0.45);
+  animation: obsidianTop1Pulse 2.2s ease-in-out infinite;
+}
+
+.avatar-badge.div-obszidian.div-top1::after,
+.cc-emblem.div-obszidian.div-top1::after {
+  content: '👑';
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 16px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 6;
+  filter: drop-shadow(0 2px 5px rgba(245, 158, 11, 0.95));
+  animation: crownFloat 2.4s ease-in-out infinite;
+}
+
+.mini-avatar.div-obszidian.div-top1 {
+  box-shadow:
+    0 0 0 1px #0f071a,
+    0 0 0 2.5px rgba(250, 204, 21, 0.9),
+    0 0 10px rgba(168, 85, 247, 0.8);
+}
+
+@keyframes runeFramePulse {
+  0%, 100% { box-shadow: 0 0 11px rgba(56, 189, 248, 0.52), 0 0 3px rgba(186, 230, 253, 0.7); }
+  50% { box-shadow: 0 0 18px rgba(56, 189, 248, 0.85), 0 0 6px rgba(224, 242, 254, 0.95); }
+}
+
+@keyframes obsidianFramePulse {
+  0%, 100% { box-shadow: 0 0 0 1px #1e1033, 0 0 12px rgba(168, 85, 247, 0.62), 0 0 22px rgba(88, 28, 135, 0.45); }
+  50% { box-shadow: 0 0 0 1px #2e1065, 0 0 20px rgba(192, 132, 252, 0.88), 0 0 32px rgba(126, 34, 206, 0.68); }
+}
+
+@keyframes obsidianTop1Pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px #0f071a,
+      0 0 0 3.5px rgba(250, 204, 21, 0.82),
+      0 0 15px rgba(168, 85, 247, 0.75),
+      0 0 24px rgba(245, 158, 11, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px #1a0b2e,
+      0 0 0 3.5px rgba(254, 240, 138, 1),
+      0 0 22px rgba(192, 132, 252, 0.95),
+      0 0 34px rgba(245, 158, 11, 0.65);
+  }
+}
+
+@keyframes crownFloat {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-2px); }
+}
+
+/* Divízió jelvény (pill) */
+.div-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.div-pill.div-rozsda   { color: #b88b74; background: rgba(107, 68, 50, 0.18); border-color: rgba(107, 68, 50, 0.45); }
+.div-pill.div-vas      { color: #cbd5e1; background: rgba(100, 116, 139, 0.2); border-color: rgba(148, 163, 184, 0.45); }
+.div-pill.div-bronz    { color: #fdba74; background: rgba(205, 127, 50, 0.18); border-color: rgba(205, 127, 50, 0.48); }
+.div-pill.div-ezust    { color: #f1f5f9; background: rgba(203, 213, 225, 0.18); border-color: rgba(226, 232, 240, 0.55); }
+.div-pill.div-arany    { color: #fde047; background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.55); }
+.div-pill.div-runa     { color: #7dd3fc; background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.6); }
+.div-pill.div-obszidian {
+  color: #e9d5ff;
+  background: linear-gradient(135deg, rgba(88, 28, 135, 0.55), rgba(15, 7, 26, 0.9));
+  border-color: rgba(192, 132, 252, 0.72);
+}
+.div-pill.div-obszidian.div-top1 {
+  color: #fef08a;
+  background: linear-gradient(135deg, rgba(126, 34, 206, 0.65), rgba(180, 83, 9, 0.45));
+  border-color: rgba(250, 204, 21, 0.85);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.32);
+}
+
+/* Divízió magyarázó sáv az Arénában */
+.div-legend-box {
+  margin: 12px 0 14px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: rgba(15, 19, 27, 0.78);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.div-legend-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.div-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* ============================================================
+   ÚJ MÁGUS HARCI EFFEKTEK (SVG LÖVEDÉK, VILLÁM, LÁNGROBBANÁS)
+   ============================================================ */
+.fx-mage-proj-wrap {
+  position: absolute;
+  top: 50%;
+  width: 78px;
+  height: 36px;
+  pointer-events: none;
+  z-index: 8;
+  transform: translateY(-50%);
+}
+
+.fx-mage-proj-wrap.is-fireball {
+  width: 96px;
+  height: 46px;
+}
+
+.fx-mage-proj-wrap.fx-proj-ltr {
+  left: 16%;
+  animation: fxMageFlyLtr var(--proj-dur, 280ms) cubic-bezier(0.25, 0.8, 0.45, 1) forwards;
+}
+
+.fx-mage-proj-wrap.fx-proj-rtl {
+  right: 16%;
+  animation: fxMageFlyRtl var(--proj-dur, 280ms) cubic-bezier(0.25, 0.8, 0.45, 1) forwards;
+}
+
+.fx-mage-proj-wrap.fx-proj-rtl svg {
+  transform: scaleX(-1);
+}
+
+@keyframes fxMageFlyLtr {
+  0%   { left: 14%; opacity: 0.4; transform: translateY(-50%) scale(0.75); }
+  22%  { opacity: 1; transform: translateY(-50%) scale(1.06); }
+  88%  { opacity: 1; }
+  100% { left: 74%; opacity: 0.2; transform: translateY(-50%) scale(1.12); }
+}
+
+@keyframes fxMageFlyRtl {
+  0%   { right: 14%; opacity: 0.4; transform: translateY(-50%) scale(0.75); }
+  22%  { opacity: 1; transform: translateY(-50%) scale(1.06); }
+  88%  { opacity: 1; }
+  100% { right: 74%; opacity: 0.2; transform: translateY(-50%) scale(1.12); }
+}
+
+.fx-mage-pro {
+  position: absolute;
+  inset: -10%;
+  width: 120%;
+  height: 120%;
+  pointer-events: none;
+  z-index: 6;
+  overflow: visible;
+}
+
+.fx-arcane-star {
+  transform-origin: 60px 60px;
+  animation: fxArcaneStarPop 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.fx-arcane-bolt {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  animation: fxArcaneBoltCrack 420ms ease-out forwards;
+}
+
+.fx-arcane-bolt.delay-1 { animation-delay: 45ms; }
+
+.fx-flame-outer {
+  transform-origin: 60px 60px;
+  animation: fxFlameBlastOuter 540ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.fx-flame-inner {
+  transform-origin: 60px 60px;
+  animation: fxFlameBlastInner 440ms cubic-bezier(0.16, 1, 0.3, 1) 35ms forwards;
+  opacity: 0;
+}
+
+@keyframes fxArcaneStarPop {
+  0%   { opacity: 0; transform: scale(0.2) rotate(-25deg); }
+  24%  { opacity: 1; transform: scale(1.06) rotate(4deg); }
+  62%  { opacity: 0.85; transform: scale(1.12) rotate(12deg); }
+  100% { opacity: 0; transform: scale(1.25) rotate(22deg); }
+}
+
+@keyframes fxArcaneBoltCrack {
+  0%   { stroke-dashoffset: 120; opacity: 1; }
+  35%  { stroke-dashoffset: 0; opacity: 1; }
+  75%  { stroke-dashoffset: 0; opacity: 0.85; }
+  100% { stroke-dashoffset: -40; opacity: 0; }
+}
+
+@keyframes fxFlameBlastOuter {
+  0%   { opacity: 0; transform: scale(0.22) rotate(-14deg); }
+  22%  { opacity: 1; transform: scale(1.08) rotate(3deg); }
+  58%  { opacity: 0.92; transform: scale(1.16) rotate(9deg); }
+  100% { opacity: 0; transform: scale(1.32) rotate(16deg); }
+}
+
+@keyframes fxFlameBlastInner {
+  0%   { opacity: 0; transform: scale(0.25) rotate(18deg); }
+  28%  { opacity: 1; transform: scale(1.02) rotate(0deg); }
+  70%  { opacity: 0.78; transform: scale(1.12) rotate(-8deg); }
+  100% { opacity: 0; transform: scale(1.24) rotate(-14deg); }
+}
