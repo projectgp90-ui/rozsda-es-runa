@@ -1,4 +1,4 @@
-const APP_VERSION = '4.2';
+const APP_VERSION = '4.2.2';
 const SUPABASE_URL = 'https://tdwkboeyrkhukinezhsi.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_zCtZaX_knHV22RAF_ZRz7A_nBCM3bkA';
 
@@ -27,9 +27,11 @@ let arenaInterval = null;
 let kegInterval = null;
 let combatInterval = null;
 let notifyInterval = null;
+let bossReadyInterval = null;
+let lastBossReadyState = null;
 let currentCombatData = null;
 
-// Menü értesítések (v3.3 + v4.0 Csapat + v4.1 Munka)
+// Menü értesítések (v3.3 + v4.0 Csapat + v4.1 Munka + v4.2.2 Boss-készenlét)
 let unreadArenaCount = 0;
 let unreadTeamCount = 0;
 let arenaHighlightCutoff = null;
@@ -209,12 +211,38 @@ function calcHeroCombatStats(c) {
   };
 }
 
+function isBossAttackReady() {
+  if (!character || !character.team_id) return false;
+  if (!character.boss_cooldown_until) return true;
+  return new Date(character.boss_cooldown_until).getTime() <= Date.now();
+}
+
+function checkBossReadyTick(allowToast = true) {
+  if (!character) return;
+  const ready = isBossAttackReady();
+  if (allowToast && ready && lastBossReadyState === false) {
+    showToast('👹 Lejárt a pihenőidőd – a Csapat-Boss újra támadható!');
+  }
+  lastBossReadyState = ready;
+  renderTeamBadge();
+}
+
+function startBossReadyWatcher() {
+  clearInterval(bossReadyInterval);
+  lastBossReadyState = isBossAttackReady();
+  renderTeamBadge();
+  bossReadyInterval = setInterval(() => {
+    checkBossReadyTick(true);
+  }, 5000);
+}
+
 function updatePageTitleBadge() {
   const tavernBadge = document.getElementById('badge-tavern');
   const tavernReady = tavernBadge && !tavernBadge.classList.contains('hidden');
   const parts = [];
   if (unreadArenaCount > 0) parts.push(`⚔️${unreadArenaCount}`);
   if (unreadTeamCount > 0) parts.push(`🎁${unreadTeamCount}`);
+  if (isBossAttackReady()) parts.push('👹');
   if (tavernReady) parts.push('✓');
   document.title = parts.length > 0 ? `(${parts.join(' ')}) Rozsda és Rúna` : 'Rozsda és Rúna';
 }
@@ -279,11 +307,24 @@ function renderArenaBadge() {
 function renderTeamBadge() {
   const badge = document.getElementById('badge-team');
   if (!badge) return;
-  if (unreadTeamCount > 0) {
+  const bossReady = isBossAttackReady();
+  lastBossReadyState = bossReady;
+
+  if (unreadTeamCount > 0 && bossReady) {
+    badge.textContent = `${unreadTeamCount > 9 ? '9+' : unreadTeamCount} 👹`;
+    badge.classList.remove('hidden');
+    badge.classList.add('nav-badge-boss-ready');
+  } else if (unreadTeamCount > 0) {
     badge.textContent = unreadTeamCount > 9 ? '9+' : String(unreadTeamCount);
     badge.classList.remove('hidden');
+    badge.classList.remove('nav-badge-boss-ready');
+  } else if (bossReady) {
+    badge.textContent = '👹';
+    badge.classList.remove('hidden');
+    badge.classList.add('nav-badge-boss-ready');
   } else {
     badge.classList.add('hidden');
+    badge.classList.remove('nav-badge-boss-ready');
   }
   updatePageTitleBadge();
 }
@@ -585,14 +626,17 @@ async function handleLogout() {
   clearInterval(arenaInterval);
   clearInterval(kegInterval);
   clearInterval(notifyInterval);
+  clearInterval(bossReadyInterval);
   clearInterval(resendInterval);
   if (typeof bossCooldownInterval !== 'undefined') clearInterval(bossCooldownInterval);
   if (tavernBadgeObserver) tavernBadgeObserver.disconnect();
   unreadArenaCount = 0;
   unreadTeamCount = 0;
+  lastBossReadyState = null;
   arenaHighlightCutoff = null;
   lastKnownArenaSeenAt = null;
   activeTab = 'hero';
+  character = null;
   renderArenaBadge();
   renderTeamBadge();
   const tb = document.getElementById('badge-tavern');
@@ -602,7 +646,6 @@ async function handleLogout() {
   document.title = 'Rozsda és Rúna';
   await sb.auth.signOut();
   currentUser = null;
-  character = null;
   setAuthMode('login');
   showView('auth');
 }
@@ -620,6 +663,7 @@ async function loadCharacterOrCreate() {
     await refreshServerState();
     renderCharacter();
     initTavernBadgeWatcher();
+    startBossReadyWatcher();
     checkArenaNotifications(true, true);
 
     if ((!character.race || !character.gender) && typeof openRacePickerModal === 'function') {
@@ -712,6 +756,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (document.visibilityState === 'visible') {
       checkDeployAndVersion(false);
       checkArenaNotifications(false, false);
+      checkBossReadyTick(true);
       updateTavernBadge();
     }
   });
