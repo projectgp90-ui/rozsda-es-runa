@@ -1,0 +1,26 @@
+{
+  "name": "Rozsda és Rúna",
+  "short_name": "Rozsda és Rúna",
+  "description": "Sötét középkori zsoldos böngészős RPG — Fogadó, Csapat-Boss, Véres Aréna.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0c0d11",
+  "theme_color": "#15171e",
+  "lang": "hu",
+  "icons": [
+    {
+      "src": "favicon.jpeg?v=1",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "favicon.jpeg?v=1",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
