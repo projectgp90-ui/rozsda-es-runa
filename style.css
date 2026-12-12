@@ -2065,3 +2065,35 @@ tr.me { background: rgba(56, 189, 248, 0.08); }
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================
+   v4.2.1 MOBIL SORTÖRÉS ÉS VÍZSZINTES GÖRGETÉS JAVÍTÁS
+   ============================================================ */
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.container,
+.panel,
+.card,
+.quest-grid > *,
+.work-grid > *,
+.shop-grid > *,
+.combat-stage > *,
+.cc-info {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.quest-card h3,
+.quest-card h4,
+.quest-card p,
+#aq-name,
+#aq-monster,
+#cm-title,
+.cc-name {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  hyphens: auto;
+}
