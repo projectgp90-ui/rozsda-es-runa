@@ -103,7 +103,8 @@ async function loadArenaAndHall() {
         <span class="player-name-cell">
           ${renderMiniAvatarHtml(p.race, p.gender, p.class, p.division, p.is_top1)}
           <span>
-            ${p.is_online ? '<span class="online-dot" title="Online (aktív az elmúlt 10 percben)"></span>' : ''}<strong>${escapeHtml(p.name)}</strong>${p.id === character.id ? '<span style="color:var(--rune); font-size:12px;">(Te)</span>' : ''}
+            ${p.is_online ? '<span class="online-dot" title="Online (aktív az elmúlt 10 percben)"></span>' : ''}<strong>${escapeHtml(p.name)}</strong>
+            ${p.id === character.id ? '<span style="color:var(--rune); font-size:12px;">(Te)</span>' : ''}
           </span>
         </span>
       </td>
@@ -136,7 +137,8 @@ async function loadArenaAndHall() {
             <span class="player-name-cell">
               ${renderMiniAvatarHtml(p.race, p.gender, p.class, p.division, p.is_top1)}
               <span>
-                <strong>${escapeHtml(p.name)}</strong>${isShielded
+                <strong>${escapeHtml(p.name)}</strong>
+                ${isShielded
                   ? `<span class="shield-badge" title="Aranya védett – csak Aréna pontért támadható">🔒 Zárt erszény (${shieldMin}p)</span>`
                   : `${p.is_rich ? '<span class="rich-badge">💰 Zsíros préda</span>' : ''}${isLowSteal ? '<span class="low-steal-tag">(5% rablás)</span>' : ''}`
                 }
@@ -190,16 +192,19 @@ async function loadArenaAndHall() {
       }
       let ptsTxt = '';
       if (iWon && l.points_won > 0) {
-        ptsTxt = ` (+${l.points_won} 🏆)`; } else if (!iWon && l.points_lost > 0) { ptsTxt = ` (-${l.points_lost} 🏆)`;
+        ptsTxt = ` (+${l.points_won} 🏆)`;
+      } else if (!iWon && l.points_lost > 0) {
+        ptsTxt = ` (-${l.points_lost} 🏆)`;
       }
       return `
         <div style="padding:6px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <span>
             ${isNewDefense ? '<span class="new-log-badge">ÚJ</span>' : ''}<strong style="color:${iWon ? '#86efac' : '#fca5a5'}">${iWon ? 'GYŐZELEM' : 'VERESÉG'}</strong> –
-            ${escapeHtml(l.attacker_name)} vs${escapeHtml(l.defender_name)}<span style="color:var(--gold);">${goldTxt}</span><span style="color:var(--purple);">${ptsTxt}</span>
+            ${escapeHtml(l.attacker_name)} vs ${escapeHtml(l.defender_name)}<span style="color:var(--gold);">${goldTxt}</span><span style="color:var(--purple);">${ptsTxt}</span>
           </span>
           <span style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-            <span style="color:var(--muted);">${date}</span>${hasLog ? `<button class="btn-ghost" style="padding:3px 8px; font-size:12px;" onclick="openReplayLog(${idx})">📜 Napló</button>` : ''}
+            <span style="color:var(--muted);">${date}</span>
+            ${hasLog ? `<button class="btn-ghost" style="padding:3px 8px; font-size:12px;" onclick="openReplayLog(${idx})">📜 Napló</button>` : ''}
           </span>
         </div>
       `;
@@ -351,13 +356,86 @@ function setupCombatStage(stage) {
   );
   document.getElementById('cm-left-name').textContent = stage.leftName;
   document.getElementById('cm-left-class').textContent = stage.leftRace
-    ? `${stage.leftRace} ${stage.leftClass}` : stage.leftClass;  const rightIconEl = document.getElementById('cm-right-icon'); if (stage.rightClass === 'Boss' \vert{}\vert{} stage.rightClass === 'Szörny') { rightIconEl.classList.remove('has-portrait'); applyDivisionFrame(rightIconEl, null, false); rightIconEl.textContent = stage.rightClass === 'Boss' ? '👹' : '💀'; } else { setAvatarElement( rightIconEl, stage.rightRace, stage.rightGender, stage.rightClass, null, stage.rightDivision, stage.rightIsTop1 ); } document.getElementById('cm-right-name').textContent = stage.rightName; document.getElementById('cm-right-class').textContent = stage.rightRace ? `${stage.rightRace} ${stage.rightClass}` : stage.rightClass;  const leftResEl = document.getElementById('cm-left-res'); if (stage.leftResPct > 0) { leftResEl.textContent = `🛡️ -${stage.leftResPct}%`;
-    leftResEl.title = `Mellék-stat védelem ${stage.rightClass} ellen`; leftResEl.classList.remove('hidden'); } else { leftResEl.classList.add('hidden'); }  const rightResEl = document.getElementById('cm-right-res'); if (stage.rightResPct > 0) { rightResEl.textContent = `🛡️ -${stage.rightResPct}%`;
-    rightResEl.title = `Mellék-stat védelem ${stage.leftClass} ellen`; rightResEl.classList.remove('hidden'); } else { rightResEl.classList.add('hidden'); }  setCardHp('left', stage.leftStartHp ?? stage.leftMaxHp, stage.leftMaxHp, true); setCardHp('right', stage.rightStartHp ?? stage.rightMaxHp, stage.rightMaxHp, true); }  function setCardHp(side, hp, maxHp, instant = false) { const safeHp = Math.max(0, hp); const pct = Math.max(0, Math.min(100, (safeHp / Math.max(1, maxHp)) * 100)); const fill = document.getElementById(`cm-${side}-hp-fill`);
-  const trail = document.getElementById(`cm-${side}-hp-trail`); const txt = document.getElementById(`cm-${side}-hp-text`);
-  const card = document.getElementById(`cm-card-${side}`);  if (instant) { fill.style.transition = 'none'; trail.style.transition = 'none'; fill.style.width = `${pct}%`;
-    trail.style.width = `${pct}\%`; void fill.offsetWidth; fill.style.transition = ''; trail.style.transition = ''; } else { fill.style.width = `${pct}%`;
-    trail.style.width = `${pct}\%`; }  txt.textContent = `${formatNum(safeHp)} / ${formatNum(maxHp)}`; card.classList.toggle('is-dead', safeHp <= 0); }  function spawnTemporaryEl(container, el, lifetimeMs) { container.appendChild(el); setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, lifetimeMs); }  function pulseCardClass(side, cssClass, durationMs) { const card = document.getElementById(`cm-card-${side}`);
+    ? `${stage.leftRace} ${stage.leftClass}`
+    : stage.leftClass;
+
+  const rightIconEl = document.getElementById('cm-right-icon');
+  if (stage.rightClass === 'Boss' || stage.rightClass === 'Szörny') {
+    rightIconEl.classList.remove('has-portrait');
+    applyDivisionFrame(rightIconEl, null, false);
+    rightIconEl.textContent = stage.rightClass === 'Boss' ? '👹' : '💀';
+  } else {
+    setAvatarElement(
+      rightIconEl,
+      stage.rightRace,
+      stage.rightGender,
+      stage.rightClass,
+      null,
+      stage.rightDivision,
+      stage.rightIsTop1
+    );
+  }
+  document.getElementById('cm-right-name').textContent = stage.rightName;
+  document.getElementById('cm-right-class').textContent = stage.rightRace
+    ? `${stage.rightRace} ${stage.rightClass}`
+    : stage.rightClass;
+
+  const leftResEl = document.getElementById('cm-left-res');
+  if (stage.leftResPct > 0) {
+    leftResEl.textContent = `🛡️ -${stage.leftResPct}%`;
+    leftResEl.title = `Mellék-stat védelem ${stage.rightClass} ellen`;
+    leftResEl.classList.remove('hidden');
+  } else {
+    leftResEl.classList.add('hidden');
+  }
+
+  const rightResEl = document.getElementById('cm-right-res');
+  if (stage.rightResPct > 0) {
+    rightResEl.textContent = `🛡️ -${stage.rightResPct}%`;
+    rightResEl.title = `Mellék-stat védelem ${stage.leftClass} ellen`;
+    rightResEl.classList.remove('hidden');
+  } else {
+    rightResEl.classList.add('hidden');
+  }
+
+  setCardHp('left', stage.leftStartHp ?? stage.leftMaxHp, stage.leftMaxHp, true);
+  setCardHp('right', stage.rightStartHp ?? stage.rightMaxHp, stage.rightMaxHp, true);
+}
+
+function setCardHp(side, hp, maxHp, instant = false) {
+  const safeHp = Math.max(0, hp);
+  const pct = Math.max(0, Math.min(100, (safeHp / Math.max(1, maxHp)) * 100));
+  const fill = document.getElementById(`cm-${side}-hp-fill`);
+  const trail = document.getElementById(`cm-${side}-hp-trail`);
+  const txt = document.getElementById(`cm-${side}-hp-text`);
+  const card = document.getElementById(`cm-card-${side}`);
+
+  if (instant) {
+    fill.style.transition = 'none';
+    trail.style.transition = 'none';
+    fill.style.width = `${pct}%`;
+    trail.style.width = `${pct}%`;
+    void fill.offsetWidth;
+    fill.style.transition = '';
+    trail.style.transition = '';
+  } else {
+    fill.style.width = `${pct}%`;
+    trail.style.width = `${pct}%`;
+  }
+
+  txt.textContent = `${formatNum(safeHp)} / ${formatNum(maxHp)}`;
+  card.classList.toggle('is-dead', safeHp <= 0);
+}
+
+function spawnTemporaryEl(container, el, lifetimeMs) {
+  container.appendChild(el);
+  setTimeout(() => {
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }, lifetimeMs);
+}
+
+function pulseCardClass(side, cssClass, durationMs) {
+  const card = document.getElementById(`cm-card-${side}`);
   if (!card) return;
   card.classList.remove('fx-card-lunge-l', 'fx-card-lunge-r', 'fx-card-shake', 'fx-card-shake-heavy', 'fx-card-dodge');
   void card.offsetWidth;
@@ -398,9 +476,12 @@ function spawnImpactSparks(fxLayer, actorClass, step) {
     const width = Math.round(10 + Math.random() * 14);
     const color = palette[i % palette.length];
 
-    sp.style.width = `${width}px`; sp.style.background = `linear-gradient(90deg, transparent, ${color}, #ffffff)`;
-    sp.style.boxShadow = `0 0 8px ${color}`; sp.style.setProperty('--rot', `${angle}deg`);
-    sp.style.setProperty('--dist', `${dist}px`); sp.style.animationDelay = `${Math.round(Math.random() * 45)}ms`;
+    sp.style.width = `${width}px`;
+    sp.style.background = `linear-gradient(90deg, transparent, ${color}, #ffffff)`;
+    sp.style.boxShadow = `0 0 8px ${color}`;
+    sp.style.setProperty('--rot', `${angle}deg`);
+    sp.style.setProperty('--dist', `${dist}px`);
+    sp.style.animationDelay = `${Math.round(Math.random() * 45)}ms`;
     spawnTemporaryEl(fxLayer, sp, 440);
   }
 }
@@ -496,7 +577,8 @@ function triggerSlashEffect(fxLayer, actorClass, isCrit) {
 function spawnMageProjectile(lane, isFireball, actorIsLeft, projDur) {
   const uid = 'mp' + (++fxUidCounter);
   const wrap = document.createElement('div');
-  wrap.className = `fx-mage-proj-wrap ${isFireball ? 'is-fireball' : ''} ${actorIsLeft ? 'fx-proj-ltr' : 'fx-proj-rtl'}`; wrap.style.setProperty('--proj-dur', `${projDur}ms`);
+  wrap.className = `fx-mage-proj-wrap ${isFireball ? 'is-fireball' : ''} ${actorIsLeft ? 'fx-proj-ltr' : 'fx-proj-rtl'}`;
+  wrap.style.setProperty('--proj-dur', `${projDur}ms`);
 
   if (isFireball) {
     wrap.innerHTML = `
@@ -545,4 +627,299 @@ function spawnMageProjectile(lane, isFireball, actorIsLeft, projDur) {
         </defs>
         <path d="M 4 22 L 72 13 L 114 22 L 72 31 Z" fill="url(#${uid}-ag)" filter="url(#${uid}-af)" />
         <path d="M 48 22 L 84 17 L 112 22 L 84 27 Z" fill="#ffffff" opacity="0.95" />
-        <polyline points="22,22 42,16 58,24 76,1
+        <polyline points="22,22 42,16 58,24 76,18" fill="none" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round" opacity="0.85" />
+      </svg>
+    `;
+  }
+
+  spawnTemporaryEl(lane, wrap, projDur + 50);
+}
+
+// v4.3: Új Mágus becsapódás (Rúnacsillag + villámrepedések / Többágú lángrobbanás)
+function triggerMageImpactEffect(fxLayer, isFireball, isCrit) {
+  const uid = 'mi' + (++fxUidCounter);
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('viewBox', '0 0 120 120');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.classList.add('fx-mage-pro');
+
+  if (isFireball) {
+    const glow = isCrit ? '#fde047' : '#f97316';
+    svg.innerHTML = `
+      <defs>
+        <radialGradient id="${uid}-fbg" cx="50%" cy="50%" r="55%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+          <stop offset="28%" stop-color="#fef08a" stop-opacity="0.98" />
+          <stop offset="60%" stop-color="#f97316" stop-opacity="0.92" />
+          <stop offset="88%" stop-color="#dc2626" stop-opacity="0.72" />
+          <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0" />
+        </radialGradient>
+        <filter id="${uid}-fbf" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="2.6" result="b" />
+          <feDropShadow dx="0" dy="0" stdDeviation="4.0" flood-color="${glow}" flood-opacity="0.95" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <path class="fx-flame-outer"
+        d="M 60 6 L 71 34 L 101 16 L 84 46 L 115 56 L 86 71 L 105 99 L 73 84 L 62 115 L 49 85 L 18 101 L 36 72 L 6 60 L 36 47 L 19 19 L 49 36 Z"
+        fill="url(#${uid}-fbg)" filter="url(#${uid}-fbf)" />
+      <path class="fx-flame-inner"
+        d="M 60 20 L 68 44 L 94 34 L 78 56 L 100 72 L 74 72 L 78 96 L 58 78 L 40 96 L 46 72 L 20 68 L 44 54 L 30 30 L 52 44 Z"
+        fill="${isCrit ? '#ffffff' : '#fef08a'}" opacity="0.92" />
+    `;
+    spawnTemporaryEl(fxLayer, svg, 580);
+    return;
+  }
+
+  const glow = isCrit ? '#fbbf24' : '#38bdf8';
+  const mid = isCrit ? '#fde047' : '#7dd3fc';
+  const edge = isCrit ? '#f97316' : '#0284c7';
+  const boltColor = isCrit ? '#fef08a' : '#e0f2fe';
+
+  svg.innerHTML = `
+    <defs>
+      <radialGradient id="${uid}-abg" cx="50%" cy="50%" r="54%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+        <stop offset="38%" stop-color="${mid}" stop-opacity="0.95" />
+        <stop offset="78%" stop-color="${edge}" stop-opacity="0.6" />
+        <stop offset="100%" stop-color="${edge}" stop-opacity="0" />
+      </radialGradient>
+      <filter id="${uid}-abf" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="2.2" result="b" />
+        <feDropShadow dx="0" dy="0" stdDeviation="3.4" flood-color="${glow}" flood-opacity="0.95" />
+        <feMerge>
+          <feMergeNode in="b" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+    <path class="fx-arcane-star"
+      d="M 60 12 L 66 47 L 98 28 L 73 54 L 108 60 L 73 66 L 94 94 L 66 73 L 60 108 L 54 73 L 26 94 L 47 66 L 12 60 L 47 54 L 24 26 L 54 47 Z"
+      fill="url(#${uid}-abg)" filter="url(#${uid}-abf)" />
+    <polyline class="fx-arcane-bolt" points="60,60 44,44 48,30 22,16" stroke="${boltColor}" stroke-width="2.6" filter="url(#${uid}-abf)" />
+    <polyline class="fx-arcane-bolt" points="60,60 76,48 88,52 108,34" stroke="${boltColor}" stroke-width="2.4" filter="url(#${uid}-abf)" />
+    <polyline class="fx-arcane-bolt delay-1" points="60,60 48,78 34,82 18,104" stroke="${mid}" stroke-width="2.4" filter="url(#${uid}-abf)" />
+    <polyline class="fx-arcane-bolt delay-1" points="60,60 74,74 70,90 96,106" stroke="${boltColor}" stroke-width="2.2" filter="url(#${uid}-abf)" />
+  `;
+
+  spawnTemporaryEl(fxLayer, svg, 520);
+}
+
+function triggerSmokeDodge(fxLayer, floatLayer) {
+  const wrap = document.createElement('div');
+  wrap.className = 'fx-smoke-wrap';
+  const puffs = [
+    { left: '34%', top: '62%', size: 46, delay: 0 },
+    { left: '52%', top: '52%', size: 58, delay: 30 },
+    { left: '68%', top: '64%', size: 44, delay: 55 },
+    { left: '46%', top: '72%', size: 42, delay: 75 },
+    { left: '60%', top: '44%', size: 38, delay: 40 }
+  ];
+  puffs.forEach(p => {
+    const d = document.createElement('div');
+    d.className = 'fx-smoke-puff';
+    d.style.left = p.left;
+    d.style.top = p.top;
+    d.style.width = `${p.size}px`;
+    d.style.height = `${p.size}px`;
+    d.style.animationDelay = `${p.delay}ms`;
+    wrap.appendChild(d);
+  });
+  spawnTemporaryEl(fxLayer, wrap, 660);
+
+  const label = document.createElement('div');
+  label.className = 'fx-float-num fx-float-dodge';
+  label.textContent = '💨 KITÉRÉS!';
+  spawnTemporaryEl(floatLayer, label, 820);
+}
+
+function triggerHealVisuals(actorSide, healAmount) {
+  const fxLayer = document.getElementById(`cm-fx-${actorSide}`);
+  const floatLayer = document.getElementById(`cm-float-${actorSide}`);
+  if (!fxLayer || !floatLayer) return;
+
+  const flash = document.createElement('div');
+  flash.className = 'fx-flash fx-flash-heal';
+  spawnTemporaryEl(fxLayer, flash, 460);
+
+  const num = document.createElement('div');
+  num.className = 'fx-float-num fx-float-heal';
+  num.innerHTML = `<span class="fx-float-sub">💀 ÉLETELSZÍVÁS</span>+${formatNum(healAmount)} HP`;
+  spawnTemporaryEl(floatLayer, num, 920);
+}
+
+function triggerImpactVisuals(targetSide, actorClass, step) {
+  const fxLayer = document.getElementById(`cm-fx-${targetSide}`);
+  const floatLayer = document.getElementById(`cm-float-${targetSide}`);
+
+  if (step.dodged) {
+    pulseCardClass(targetSide, 'fx-card-dodge', 340);
+    triggerSmokeDodge(fxLayer, floatLayer);
+    return;
+  }
+
+  const isHeavy = Boolean(step.crit || step.fireball);
+  pulseCardClass(targetSide, isHeavy ? 'fx-card-shake-heavy' : 'fx-card-shake', isHeavy ? 390 : 300);
+
+  const flash = document.createElement('div');
+  let flashClass = 'fx-flash-hit';
+  if (step.blocked) flashClass = 'fx-flash-block';
+  else if (step.fireball) flashClass = 'fx-flash-fire';
+  else if (step.crit) flashClass = 'fx-flash-crit';
+  else if (actorClass === 'Mágus') flashClass = 'fx-flash-arcane';
+  flash.className = `fx-flash ${flashClass}`;
+  spawnTemporaryEl(fxLayer, flash, 500);
+
+  if (actorClass === 'Mágus') {
+    triggerMageImpactEffect(fxLayer, Boolean(step.fireball), Boolean(step.crit));
+  } else {
+    triggerSlashEffect(fxLayer, actorClass, step.crit);
+  }
+
+  spawnImpactSparks(fxLayer, actorClass, step);
+
+  if (step.blocked) {
+    const shield = document.createElement('div');
+    shield.className = 'fx-shield-icon';
+    shield.textContent = '🛡️';
+    spawnTemporaryEl(fxLayer, shield, 480);
+  }
+
+  const num = document.createElement('div');
+  let numClass = 'fx-float-num';
+  let subLabel = '';
+
+  if (step.crit && actorClass === 'Assassin') {
+    numClass += ' fx-float-crit-assa';
+    subLabel = '💥 KRIT 2,5×';
+  } else if (step.fireball && step.crit) {
+    numClass += ' fx-float-crit';
+    subLabel = '🔥 TŰZGOLYÓ KRIT!';
+  } else if (step.fireball) {
+    numClass += ' fx-float-fire';
+    subLabel = '🔥 TŰZGOLYÓ';
+  } else if (step.crit) {
+    numClass += ' fx-float-crit';
+    subLabel = '💥 KRIT';
+  } else if (step.blocked) {
+    numClass += ' fx-float-block';
+    subLabel = '🛡️ BLOKK';
+  }
+
+  if (step.blocked && subLabel && !subLabel.includes('BLOKK')) {
+    subLabel += ' • 🛡️ BLOKK';
+  }
+
+  num.className = numClass;
+  num.innerHTML = `${subLabel ? `<span class="fx-float-sub">${subLabel}</span>` : ''}-${formatNum(step.dmg)}`;
+  spawnTemporaryEl(floatLayer, num, 920);
+}
+
+function playStepAnimation(step, feed) {
+  if (!combatStage) {
+    appendCombatLine(feed, step);
+    return;
+  }
+
+  const actorIsLeft = (step.actor === combatStage.leftName);
+  const actorSide = actorIsLeft ? 'left' : 'right';
+  const targetSide = actorIsLeft ? 'right' : 'left';
+  const actorClass = actorIsLeft ? combatStage.leftClass : combatStage.rightClass;
+  const actorMaxHp = actorSide === 'left' ? combatStage.leftMaxHp : combatStage.rightMaxHp;
+  const targetMaxHp = targetSide === 'left' ? combatStage.leftMaxHp : combatStage.rightMaxHp;
+
+  pulseCardClass(actorSide, actorIsLeft ? 'fx-card-lunge-l' : 'fx-card-lunge-r', 250);
+
+  const applyHit = () => {
+    appendCombatLine(feed, step);
+    triggerImpactVisuals(targetSide, actorClass, step);
+    if (!step.dodged) {
+      if (targetSide === 'left') combatStage.leftHp = step.target_hp;
+      else combatStage.rightHp = step.target_hp;
+      setCardHp(targetSide, step.target_hp, targetMaxHp, false);
+
+      if (step.heal > 0) {
+        const curActorHp = actorSide === 'left' ? combatStage.leftHp : combatStage.rightHp;
+        const nextActorHp = (typeof step.actor_hp === 'number')
+          ? step.actor_hp
+          : Math.min(actorMaxHp, curActorHp + step.heal);
+        if (actorSide === 'left') combatStage.leftHp = nextActorHp;
+        else combatStage.rightHp = nextActorHp;
+        setCardHp(actorSide, nextActorHp, actorMaxHp, false);
+        triggerHealVisuals(actorSide, step.heal);
+      }
+    }
+  };
+
+  if (actorClass === 'Mágus') {
+    const lane = document.getElementById('cm-projectile-lane');
+    const projDur = combatSpeed === 2 ? 170 : 280;
+    spawnMageProjectile(lane, Boolean(step.fireball), actorIsLeft, projDur);
+
+    combatStepTimeout = setTimeout(() => {
+      applyHit();
+    }, projDur);
+  } else {
+    applyHit();
+  }
+}
+
+function runNextCombatStep() {
+  if (!currentCombatData) return;
+  const entries = currentCombatData.log || [];
+  const feed = document.getElementById('cm-feed');
+
+  if (combatStepIndex >= entries.length) {
+    finishCombatDisplay();
+    return;
+  }
+
+  const step = entries[combatStepIndex];
+  combatStepIndex++;
+  playStepAnimation(step, feed);
+
+  const delay = combatSpeed === 2 ? 750 : 1500;
+  combatInterval = setTimeout(runNextCombatStep, delay);
+}
+
+function openReplayLog(idx) {
+  const l = recentCombatLogs[idx];
+  if (!l || !Array.isArray(l.log) || l.log.length === 0) return;
+
+  clearCombatTimers();
+  currentCombatData = null;
+  combatStage = null;
+
+  const iWon = l.winner_id === character.id;
+  const iWasDefender = l.defender_id === character.id;
+
+  document.getElementById('cm-title').textContent = `📜 Harci napló: ${l.attacker_name} vs ${l.defender_name}`;
+  document.getElementById('cm-stage').classList.add('hidden');
+  document.getElementById('cm-speed').classList.add('hidden');
+  document.getElementById('cm-skip').classList.add('hidden');
+
+  const feed = document.getElementById('cm-feed');
+  const resBox = document.getElementById('cm-result');
+
+  feed.innerHTML = '';
+  l.log.forEach(step => appendCombatLine(feed, step));
+  feed.scrollTop = 0;
+
+  resBox.classList.remove('hidden');
+
+  if (iWon) {
+    resBox.className = 'banner-win';
+    const roleTxt = iWasDefender ? '🛡️ SIKERES VÉDEKEZÉS!' : '🏆 GYŐZELEM (Támadás)!';
+    const parts = [];
+    if (l.gold_won > 0) parts.push(`+${formatNum(l.gold_won)} arany`);
+    if (l.points_won > 0) parts.push(`+${l.points_won} 🏆 pont`);
+    resBox.textContent = parts.length > 0 ? `${roleTxt} (${parts.join(' • ')})` : roleTxt;
+  } else {
+    resBox.className = 'banner-lose';
+    const roleTxt = iWasDefender ? '💀 VERESÉG (Védekezés)!' : '💀 VERESÉG (Támadás)!';
+    const parts = [];
+    if (l.gold_won > 0
