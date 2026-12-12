@@ -1,4 +1,4 @@
-const APP_VERSION = '4.2.2';
+const APP_VERSION = '4.3';
 const SUPABASE_URL = 'https://tdwkboeyrkhukinezhsi.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_zCtZaX_knHV22RAF_ZRz7A_nBCM3bkA';
 
@@ -31,13 +31,15 @@ let bossReadyInterval = null;
 let lastBossReadyState = null;
 let currentCombatData = null;
 
-// Menü értesítések (v3.3 + v4.0 Csapat + v4.1 Munka + v4.2.2 Boss-készenlét)
+// Menü értesítések & Divízió állapot (v4.3)
 let unreadArenaCount = 0;
 let unreadTeamCount = 0;
 let arenaHighlightCutoff = null;
 let lastKnownArenaSeenAt = null;
 let lastArenaCheckAt = 0;
 let tavernBadgeObserver = null;
+let myDivisionInfo = { division: 'rozsda', arena_rank: null, active_total: 0, is_top1: false };
+let playerDivisionMap = {};
 
 // Verziófigyelő változók
 let initialDeployTag = null;
@@ -45,6 +47,18 @@ let lastVersionCheckAt = 0;
 
 const CLASS_ICONS = { 'Harcos': '⚔️', 'Mágus': '🔮', 'Assassin': '🗡️' };
 const PRIMARY_STAT = { 'Harcos': 'strength', 'Mágus': 'intelligence', 'Assassin': 'dexterity' };
+
+const DIVISION_META = {
+  obszidian: { name: 'Obszidián', icon: '🖤', top1Icon: '👑', rule: 'Top 3 (1 050+)' },
+  runa:      { name: 'Rúna',      icon: '💠', rule: 'Top 20% (1 020+)' },
+  arany:     { name: 'Arany',     icon: '🥇', rule: 'Top 40% (1 000+)' },
+  ezust:     { name: 'Ezüst',     icon: '🥈', rule: 'Top 65% (960+)' },
+  bronz:     { name: 'Bronz',     icon: '🥉', rule: 'Top 85%' },
+  vas:       { name: 'Vas',       icon: '⛓️', rule: 'Top 95%' },
+  rozsda:    { name: 'Rozsda',    icon: '🪵', rule: 'Alsó 5% / Inaktív' }
+};
+
+const DIVISION_ORDER = ['obszidian', 'runa', 'arany', 'ezust', 'bronz', 'vas', 'rozsda'];
 
 const RACE_META = {
   'Ember': {
@@ -107,7 +121,84 @@ function getPortraitUrl(race, gender, cls) {
   return `portraits/${r}_${g}_${c}.webp`;
 }
 
-function setAvatarElement(el, race, gender, cls, fallbackEmoji = null) {
+function applyDivisionFrame(el, division, isTop1 = false) {
+  if (!el) return;
+  el.classList.remove(
+    'div-frame', 'div-top1',
+    'div-rozsda', 'div-vas', 'div-bronz', 'div-ezust', 'div-arany', 'div-runa', 'div-obszidian'
+  );
+  if (division && DIVISION_META[division]) {
+    el.classList.add('div-frame', 'div-' + division);
+    if (isTop1 && division === 'obszidian') {
+      el.classList.add('div-top1');
+    }
+  }
+}
+
+function renderDivisionBadgeHtml(division, isTop1 = false, rank = null) {
+  const key = DIVISION_META[division] ? division : 'rozsda';
+  const meta = DIVISION_META[key];
+  const top1 = Boolean(isTop1 && key === 'obszidian');
+  const icon = top1 ? meta.top1Icon : meta.icon;
+  const label = top1
+    ? `${meta.name} #1`
+    : (key === 'obszidian' && rank ? `${meta.name} #${rank}` : meta.name);
+  return `<span class="div-pill div-${key}${top1 ? ' div-top1' : ''}" title="Aréna divízió: ${meta.name} (${meta.rule})">${icon} ${label}</span>`;
+}
+
+function renderDivisionLegendHtml() {
+  return `
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+      <strong style="color:var(--gold);">🏅 Aréna Divíziók (kozmetikai portrékeretek)</strong>
+      <span style="color:var(--muted); font-size:11px;">Az elmúlt 14 napban aktív játékosok rangsora alapján • 0 harci bónusz</span>
+    </div>
+    <div class="div-legend-grid">
+      <div class="div-legend-item">
+        ${renderDivisionBadgeHtml('obszidian', true, 1)}
+        <span>1. hely (extra keret)</span>
+      </div>
+      ${DIVISION_ORDER.map(key => {
+        const m = DIVISION_META[key];
+        const ruleTxt = key === 'obszidian' ? '2–3. hely (1 050+)' : m.rule;
+        return `
+          <div class="div-legend-item">
+            ${renderDivisionBadgeHtml(key, false)}
+            <span>${ruleTxt}</span>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderMyDivisionUi() {
+  const iconEl = document.getElementById('hdr-icon');
+  if (iconEl && myDivisionInfo) {
+    applyDivisionFrame(iconEl, myDivisionInfo.division, myDivisionInfo.is_top1);
+  }
+  const pillWrap = document.getElementById('hdr-division');
+  if (pillWrap && myDivisionInfo) {
+    pillWrap.innerHTML = renderDivisionBadgeHtml(myDivisionInfo.division, myDivisionInfo.is_top1, myDivisionInfo.arena_rank);
+  }
+}
+
+async function refreshMyDivision() {
+  if (!sb || !character) return;
+  try {
+    const { data, error } = await sb.rpc('get_my_division');
+    if (error || !data) return;
+    myDivisionInfo = {
+      division: data.division || 'rozsda',
+      arena_rank: data.arena_rank ?? null,
+      active_total: Number(data.active_total || 0),
+      is_top1: Boolean(data.is_top1)
+    };
+    playerDivisionMap[character.id] = myDivisionInfo;
+    renderMyDivisionUi();
+  } catch (_) {}
+}
+
+function setAvatarElement(el, race, gender, cls, fallbackEmoji = null, division = null, isTop1 = false) {
   if (!el) return;
   const url = getPortraitUrl(race, gender, cls);
   if (url) {
@@ -117,14 +208,24 @@ function setAvatarElement(el, race, gender, cls, fallbackEmoji = null) {
     el.classList.remove('has-portrait');
     el.textContent = fallbackEmoji || CLASS_ICONS[cls] || '⚔️';
   }
+
+  let effDiv = division;
+  let effTop1 = isTop1;
+  if (!effDiv && el.id === 'hdr-icon' && myDivisionInfo && myDivisionInfo.division) {
+    effDiv = myDivisionInfo.division;
+    effTop1 = !!myDivisionInfo.is_top1;
+  }
+  applyDivisionFrame(el, effDiv, effTop1);
 }
 
-function renderMiniAvatarHtml(race, gender, cls) {
+function renderMiniAvatarHtml(race, gender, cls, division = null, isTop1 = false) {
   const url = getPortraitUrl(race, gender, cls);
+  const divKey = (division && DIVISION_META[division]) ? division : null;
+  const divCls = divKey ? ` div-frame div-${divKey}${isTop1 && divKey === 'obszidian' ? ' div-top1' : ''}` : '';
   if (url) {
-    return `<span class="mini-avatar"><img src="${url}" class="portrait-img" loading="lazy" alt="${escapeHtml(race + ' ' + cls)}" /></span>`;
+    return `<span class="mini-avatar${divCls}"><img src="${url}" class="portrait-img" loading="lazy" alt="${escapeHtml(race + ' ' + cls)}" /></span>`;
   }
-  return `<span class="mini-avatar">${CLASS_ICONS[cls] || '⚔️'}</span>`;
+  return `<span class="mini-avatar${divCls}">${CLASS_ICONS[cls] || '⚔️'}</span>`;
 }
 
 function formatRacePassiveText(race) {
@@ -389,6 +490,7 @@ async function checkArenaNotifications(isInitial = false, force = false) {
       const { data: freshChar } = await sb.rpc('sync_character_state');
       if (freshChar) {
         character = freshChar;
+        await refreshMyDivision();
         renderCharacter();
       }
     }
@@ -635,6 +737,8 @@ async function handleLogout() {
   lastBossReadyState = null;
   arenaHighlightCutoff = null;
   lastKnownArenaSeenAt = null;
+  myDivisionInfo = { division: 'rozsda', arena_rank: null, active_total: 0, is_top1: false };
+  playerDivisionMap = {};
   activeTab = 'hero';
   character = null;
   renderArenaBadge();
@@ -660,8 +764,10 @@ async function loadCharacterOrCreate() {
     character = data;
     showView('game');
     try { await sb.rpc('ping_online'); } catch (_) {}
+    await refreshMyDivision();
     await refreshServerState();
     renderCharacter();
+    renderMyDivisionUi();
     initTavernBadgeWatcher();
     startBossReadyWatcher();
     checkArenaNotifications(true, true);
