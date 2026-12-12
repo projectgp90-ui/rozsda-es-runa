@@ -3,6 +3,7 @@ let combatSpeed = 1;
 let combatStepTimeout = null;
 let combatStage = null;
 let combatStepIndex = 0;
+let fxUidCounter = 0;
 
 function calcArenaPreview(myPts, enemyPts) {
   const diffWin = Math.max(-4000, Math.min(4000, enemyPts - myPts));
@@ -379,39 +380,147 @@ function spawnTemporaryEl(container, el, lifetimeMs) {
   }, lifetimeMs);
 }
 
+function pulseCardClass(side, cssClass, durationMs) {
+  const card = document.getElementById(`cm-card-${side}`);
+  if (!card) return;
+  card.classList.remove('fx-card-lunge-l', 'fx-card-lunge-r', 'fx-card-shake', 'fx-card-shake-heavy', 'fx-card-dodge');
+  void card.offsetWidth;
+  card.classList.add(cssClass);
+  clearTimeout(card._animT);
+  card._animT = setTimeout(() => card.classList.remove(cssClass), durationMs);
+}
+
+function spawnImpactSparks(fxLayer, actorClass, step) {
+  let palette = ['#f8fafc', '#cbd5e1', '#fbbf24'];
+  let count = 7;
+
+  if (step.blocked) {
+    palette = ['#93c5fd', '#e0f2fe', '#38bdf8'];
+    count = 8;
+  } else if (step.fireball) {
+    palette = ['#fde047', '#fb923c', '#ef4444'];
+    count = 12;
+  } else if (step.crit) {
+    palette = ['#fef08a', '#f59e0b', '#fb923c'];
+    count = 11;
+  } else if (actorClass === 'Mágus') {
+    palette = ['#38bdf8', '#bae6fd', '#818cf8'];
+    count = 8;
+  } else if (actorClass === 'Assassin') {
+    palette = ['#f43f5e', '#fda4af', '#e2e8f0'];
+    count = 8;
+  } else if (actorClass !== 'Harcos') {
+    palette = ['#ef4444', '#f97316', '#fca5a5'];
+    count = 9;
+  }
+
+  for (let i = 0; i < count; i++) {
+    const sp = document.createElement('div');
+    sp.className = 'fx-spark';
+    const angle = Math.round((360 / count) * i + (Math.random() * 28 - 14));
+    const dist = Math.round(34 + Math.random() * 44);
+    const width = Math.round(10 + Math.random() * 14);
+    const color = palette[i % palette.length];
+
+    sp.style.width = `${width}px`;
+    sp.style.background = `linear-gradient(90deg, transparent, ${color}, #ffffff)`;
+    sp.style.boxShadow = `0 0 8px ${color}`;
+    sp.style.setProperty('--rot', `${angle}deg`);
+    sp.style.setProperty('--dist', `${dist}px`);
+    sp.style.animationDelay = `${Math.round(Math.random() * 45)}ms`;
+    spawnTemporaryEl(fxLayer, sp, 440);
+  }
+}
+
 function triggerSlashEffect(fxLayer, actorClass, isCrit) {
+  const uid = 'fx' + (++fxUidCounter);
   const svgNS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNS, 'svg');
   svg.setAttribute('viewBox', '0 0 120 120');
   svg.setAttribute('preserveAspectRatio', 'none');
-  svg.classList.add('fx-svg-overlay');
+  svg.classList.add('fx-slash-pro');
 
-  const addPath = (d, stroke, width, delayClass = '') => {
-    const p = document.createElementNS(svgNS, 'path');
-    p.setAttribute('d', d);
-    p.setAttribute('stroke', stroke);
-    p.setAttribute('stroke-width', String(width));
-    p.classList.add('slash-path');
-    if (delayClass) p.classList.add(delayClass);
-    svg.appendChild(p);
-  };
+  let glowColor = '#94a3b8';
+  let outerStart = '#e2e8f0';
+  let outerEnd = '#64748b';
+  let coreColor = '#ffffff';
 
   if (actorClass === 'Harcos') {
-    const color = isCrit ? '#fde047' : '#e2e8f0';
-    addPath('M 18 100 Q 58 46 104 18', isCrit ? '#f97316' : '#94a3b8', isCrit ? 11 : 8);
-    addPath('M 18 100 Q 58 46 104 18', color, isCrit ? 5 : 3.5);
+    glowColor = isCrit ? '#f59e0b' : '#38bdf8';
+    outerStart = isCrit ? '#fde047' : '#e2e8f0';
+    outerEnd = isCrit ? '#ea580c' : '#94a3b8';
   } else if (actorClass === 'Assassin') {
-    const color1 = isCrit ? '#fde047' : '#f87171';
-    const color2 = isCrit ? '#fb923c' : '#e2e8f0';
-    addPath('M 20 22 L 100 98', color1, isCrit ? 6 : 4.5);
-    addPath('M 100 22 L 20 98', color2, isCrit ? 6 : 4.5, 'slash-path-delay');
+    glowColor = isCrit ? '#f59e0b' : '#e11d48';
+    outerStart = isCrit ? '#fef08a' : '#fb7185';
+    outerEnd = isCrit ? '#f97316' : '#9f1239';
   } else {
-    addPath('M 22 24 Q 58 52 94 94', '#ef4444', 4.5);
-    addPath('M 38 16 Q 72 44 106 84', '#f97316', 4.5, 'slash-path-delay');
-    addPath('M 12 38 Q 46 66 80 104', '#dc2626', 4.0, 'slash-path-delay2');
+    // Szörny / Boss karmai
+    glowColor = isCrit ? '#f97316' : '#dc2626';
+    outerStart = isCrit ? '#fde047' : '#ef4444';
+    outerEnd = '#7f1d1d';
+    coreColor = '#fecaca';
   }
 
-  spawnTemporaryEl(fxLayer, svg, 460);
+  let bodyMarkup = '';
+
+  if (actorClass === 'Harcos') {
+    // Erőteljes, ívelt, két végén tűhegyes pallos-suhintás
+    bodyMarkup = `
+      <g class="fx-blade-group">
+        <path d="M 10 104 Q 48 40 112 12 Q 62 56 10 104 Z" fill="url(#${uid}-g)" filter="url(#${uid}-blur)" opacity="0.95" />
+        <path d="M 18 98 Q 52 46 108 16 Q 60 54 18 98 Z" fill="${coreColor}" opacity="0.92" />
+      </g>
+    `;
+  } else if (actorClass === 'Assassin') {
+    // Dupla, borotvaéles tőrvágás X-alakban
+    bodyMarkup = `
+      <g class="fx-blade-group">
+        <path d="M 14 18 Q 62 54 108 102 Q 56 64 14 18 Z" fill="url(#${uid}-g)" filter="url(#${uid}-blur)" />
+        <path d="M 20 24 Q 60 56 102 96 Q 57 62 20 24 Z" fill="${coreColor}" opacity="0.95" />
+      </g>
+      <g class="fx-blade-group delay-1 dir-rtl">
+        <path d="M 106 18 Q 58 54 12 102 Q 64 64 106 18 Z" fill="url(#${uid}-g)" filter="url(#${uid}-blur)" />
+        <path d="M 100 24 Q 60 56 18 96 Q 63 62 100 24 Z" fill="${coreColor}" opacity="0.95" />
+      </g>
+    `;
+  } else {
+    // 3 egymás melletti, ívelt és két végén elvékonyodó fenevad-karmolás
+    bodyMarkup = `
+      <g class="fx-blade-group">
+        <path d="M 30 10 Q 72 42 108 86 Q 64 49 30 10 Z" fill="url(#${uid}-g)" filter="url(#${uid}-blur)" />
+        <path d="M 37 17 Q 70 43 102 80 Q 65 48 37 17 Z" fill="${coreColor}" opacity="0.88" />
+      </g>
+      <g class="fx-blade-group delay-1">
+        <path d="M 14 24 Q 58 58 98 104 Q 50 66 14 24 Z" fill="url(#${uid}-g)" filter="url(#${uid}-blur)" />
+        <path d="M 22 32 Q 56 59 91 98 Q 52 64 22 32 Z" fill="${coreColor}" opacity="0.92" />
+      </g>
+      <g class="fx-blade-group delay-2">
+        <path d="M 8 46 Q 46 76 80 112 Q 39 82 8 46 Z" fill="url(#${uid}-g)" filter="url(#${uid}-blur)" />
+        <path d="M 15 53 Q 44 77 73 106 Q 41 81 15 53 Z" fill="${coreColor}" opacity="0.85" />
+      </g>
+    `;
+  }
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="${uid}-g" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${outerStart}" stop-opacity="0.2" />
+        <stop offset="48%" stop-color="${outerStart}" stop-opacity="1" />
+        <stop offset="100%" stop-color="${outerEnd}" stop-opacity="0.15" />
+      </linearGradient>
+      <filter id="${uid}-blur" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="2.4" result="b" />
+        <feDropShadow dx="0" dy="0" stdDeviation="3.2" flood-color="${glowColor}" flood-opacity="0.9" />
+        <feMerge>
+          <feMergeNode in="b" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+    ${bodyMarkup}
+  `;
+
+  spawnTemporaryEl(fxLayer, svg, 560);
 }
 
 function triggerSmokeDodge(fxLayer, floatLayer) {
@@ -462,9 +571,13 @@ function triggerImpactVisuals(targetSide, actorClass, step) {
   const floatLayer = document.getElementById(`cm-float-${targetSide}`);
 
   if (step.dodged) {
+    pulseCardClass(targetSide, 'fx-card-dodge', 340);
     triggerSmokeDodge(fxLayer, floatLayer);
     return;
   }
+
+  const isHeavy = Boolean(step.crit || step.fireball);
+  pulseCardClass(targetSide, isHeavy ? 'fx-card-shake-heavy' : 'fx-card-shake', isHeavy ? 390 : 300);
 
   const flash = document.createElement('div');
   let flashClass = 'fx-flash-hit';
@@ -482,6 +595,8 @@ function triggerImpactVisuals(targetSide, actorClass, step) {
   } else {
     triggerSlashEffect(fxLayer, actorClass, step.crit);
   }
+
+  spawnImpactSparks(fxLayer, actorClass, step);
 
   if (step.blocked) {
     const shield = document.createElement('div');
@@ -532,6 +647,8 @@ function playStepAnimation(step, feed) {
   const actorClass = actorIsLeft ? combatStage.leftClass : combatStage.rightClass;
   const actorMaxHp = actorSide === 'left' ? combatStage.leftMaxHp : combatStage.rightMaxHp;
   const targetMaxHp = targetSide === 'left' ? combatStage.leftMaxHp : combatStage.rightMaxHp;
+
+  pulseCardClass(actorSide, actorIsLeft ? 'fx-card-lunge-l' : 'fx-card-lunge-r', 250);
 
   const applyHit = () => {
     appendCombatLine(feed, step);
@@ -808,6 +925,24 @@ function closeCombatModal() {
   document.getElementById('combat-modal').classList.add('hidden');
 }
 
+function formatInspectItemStatsHtml(item) {
+  const chips = [];
+  if (Number(item.bonus_dmg || 0) > 0) {
+    chips.push(`<span class="im-stat-chip chip-dmg">⚔️ +${formatNum(item.bonus_dmg)} Sebzés</span>`);
+  }
+  if (Number(item.bonus_hp || 0) > 0) {
+    chips.push(`<span class="im-stat-chip chip-hp">❤️ +${formatNum(item.bonus_hp)} HP</span>`);
+  }
+  const st = item.stats || {};
+  STAT_LABELS.forEach(s => {
+    const val = Number(st[s.key] || 0);
+    if (val > 0) {
+      chips.push(`<span class="im-stat-chip">+${formatNum(val)} ${s.short}</span>`);
+    }
+  });
+  return chips.join('');
+}
+
 async function inspectPlayer(playerId) {
   try {
     const { data: p, error } = await sb.rpc('get_player_profile', { p_player_id: playerId });
@@ -864,16 +999,23 @@ async function inspectPlayer(playerId) {
       gearEl.innerHTML = GEAR_SLOTS.map(slot => {
         const item = eq[slot.key];
         if (!item) {
-          return `<div class="inspect-gear-pill" style="color:var(--muted); opacity:0.6;">${slot.icon} ${slot.name}: Üres</div>`;
+          return `<div class="inspect-gear-empty">${slot.icon} ${slot.name}: Üres</div>`;
         }
+        const rarity = item.rarity || 'common';
+        const nameColor = rarity === 'epic' ? '#d8b4fe' : rarity === 'rare' ? '#7dd3fc' : '#e2e8f0';
+        const chipsHtml = formatInspectItemStatsHtml(item);
         return `
-          <div class="inspect-gear-pill rarity-${item.rarity || 'common'}">
-            <div style="display:flex; justify-content:space-between; gap:4px;">
-              <strong style="color:${item.rarity === 'epic' ? '#d8b4fe' : item.rarity === 'rare' ? '#7dd3fc' : '#e2e8f0'};">
+          <div class="inspect-gear-item rarity-${rarity}">
+            <div class="inspect-gear-top">
+              <strong class="inspect-gear-name" style="color:${nameColor};">
                 ${slot.icon} ${escapeHtml(item.name)}
               </strong>
-              <span style="color:#fde047; font-weight:700;">Q ${item.quality}%</span>
+              <span class="inspect-gear-badges">
+                ${item.item_level ? `<span class="im-lvl-tag">Sz.${item.item_level}</span>` : ''}
+                <span class="im-q-tag ${item.quality >= 60 ? 'q-high' : ''}">Q ${item.quality}%</span>
+              </span>
             </div>
+            ${chipsHtml ? `<div class="inspect-gear-chips">${chipsHtml}</div>` : ''}
           </div>
         `;
       }).join('');
